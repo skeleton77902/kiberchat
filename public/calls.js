@@ -31,9 +31,7 @@ function emitCall(event, payload = {}) {
 }
 
 function getPartnerFromChannel() {
-    if (!currentChannel?.startsWith('dm_')) return null;
-    const parts = currentChannel.slice(3).split('_');
-    return parts.find(p => p !== currentUser.username) || parts[0] || null;
+    return getDmPartner(currentChannel);
 }
 
 async function getPartnerId(username) {
@@ -61,24 +59,55 @@ async function getMicrophone() {
     if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Браузер не поддерживает микрофон');
     }
-    if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+    if (window.isSecureContext === false) {
         throw new Error('Микрофон работает только через HTTPS');
     }
     return navigator.mediaDevices.getUserMedia(getAudioConstraints());
 }
 
-function getIceConfig() {
+function getIceConfigFallback() {
     const configured = window.ICE_CONFIG;
     if (configured?.iceServers?.length) return configured;
     return { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 }
 
+// Список STUN/TURN строит сервер (TURN-логины лежат в переменных окружения, а не в коде страницы).
+let iceCache = { at: 0, config: null, turn: null };
+async function fetchIceConfig() {
+    if (iceCache.config && Date.now() - iceCache.at < 5 * 60 * 1000) return iceCache.config;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    try {
+        const res = await fetch('/api/ice', { credentials: 'same-origin', cache: 'no-store', signal: ctrl.signal });
+        if (res.ok) {
+            const data = await res.json();
+            if (data?.iceServers?.length) {
+                iceCache = { at: Date.now(), config: { iceServers: data.iceServers, iceCandidatePoolSize: 0 }, turn: !!data.turnConfigured };
+                if (!data.turnConfigured) console.warn('[CALL] TURN не настроен на сервере: звонки между разными сетями могут не соединяться');
+                return iceCache.config;
+            }
+        }
+    } catch (_) {} finally { clearTimeout(timer); }
+    return getIceConfigFallback();
+}
+
+let pcCreating = null;
 async function createPeerConnection() {
     if (peerConnection) return peerConnection;
+    if (pcCreating) return pcCreating;
+    pcCreating = buildPeerConnection().finally(() => { pcCreating = null; });
+    return pcCreating;
+}
+
+async function buildPeerConnection() {
+    if (peerConnection) return peerConnection;
     if (!callState.callPartner) throw new Error('Нет собеседника');
+    const iceConfig = await fetchIceConfig();
+    if (peerConnection) return peerConnection;
+    if (!callState.callPartner) throw new Error('Звонок уже завершён');
 
     const pc = new RTCPeerConnection({
-        ...getIceConfig(),
+        ...iceConfig,
         bundlePolicy: 'max-bundle',
         rtcpMuxPolicy: 'require'
     });
@@ -104,7 +133,7 @@ async function createPeerConnection() {
         if (state === 'connected') {
             onCallConnected();
         } else if (state === 'failed') {
-            toast('❌ Не удалось установить соединение. Проверь сеть или попробуй ещё раз.', 'error');
+            toast('❌ Не удалось установить соединение.' + (iceCache.turn === false ? ' Для звонков между разными сетями нужен TURN-сервер (см. README).' : ' Проверь сеть и попробуй ещё раз.'), 'error');
             endCall(true);
         } else if (state === 'disconnected') {
             // Не завершаем мгновенно: мобильный интернет может кратко переключаться.
@@ -153,9 +182,29 @@ async function setRemoteDescriptionSafely(description) {
     await flushPendingCandidates();
 }
 
+let socketEverConnected = false;
+
+// Сессия могла пропасть (сервер перезапустился с пустой базой) — тогда нужно войти заново.
+async function handleSocketUnauthorized() {
+    try {
+        const res = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.status === 401) {
+            setConnBanner('🔒 Сессия истекла. Нужно войти заново…', 'error');
+            DB.remove('user');
+            setTimeout(() => location.reload(), 1500);
+            return;
+        }
+    } catch (_) { /* сервер ещё просыпается — пробуем позже */ }
+    setConnBanner('⏳ Сервер просыпается… подключусь автоматически', 'warn');
+    setTimeout(() => { if (socket && !socket.connected) socket.connect(); }, 3000);
+}
+
 function initSocket() {
-    if (typeof io === 'undefined') return console.error('Socket.IO не загружен');
-    if (socket?.connected) return;
+    if (typeof io === 'undefined') {
+        setConnBanner('❌ Не загрузилась библиотека связи. Обнови страницу.', 'error');
+        return console.error('Socket.IO не загружен');
+    }
+    if (socket) { if (!socket.connected && !socket.active) socket.connect(); return; }
 
     socket = io({
         withCredentials: true,
@@ -164,11 +213,26 @@ function initSocket() {
         reconnectionAttempts: Infinity,
         reconnectionDelay: 500,
         reconnectionDelayMax: 5000,
-        timeout: 10000
+        timeout: 20000
     });
 
-    socket.on('connect', () => console.log('🔌 Socket.IO подключён'));
-    socket.on('connect_error', err => console.warn('Socket.IO:', err.message));
+    socket.on('connect', () => {
+        console.log('🔌 Socket.IO подключён');
+        setConnBanner(null);
+        fetchIceConfig().catch(() => {});
+        if (socketEverConnected && typeof resyncAfterReconnect === 'function') resyncAfterReconnect().catch(() => {});
+        socketEverConnected = true;
+    });
+    socket.on('disconnect', reason => {
+        if (reason === 'io client disconnect') return;
+        setConnBanner('⚠ Нет связи с сервером. Переподключаюсь…', 'warn');
+    });
+    socket.on('connect_error', err => {
+        console.warn('Socket.IO:', err.message);
+        if (err.message === 'Unauthorized') return handleSocketUnauthorized();
+        setConnBanner('⏳ Подключаюсь к серверу… если он «спал», это займёт до минуты', 'warn');
+        if (!socket.active) setTimeout(() => socket.connect(), 3000);
+    });
     socket.on('message_error', data => toast('❌ ' + (data?.error || 'Ошибка сообщения'), 'error'));
 
     socket.on('incoming_call', handleIncomingCall);
@@ -185,13 +249,23 @@ function initSocket() {
         cleanupCall(true);
     });
     socket.on('call_failed', data => {
+        // Ошибки старых/чужих звонков не должны сбрасывать текущий.
+        if (data?.callId !== callState.callId) return;
         toast('❌ ' + (data?.reason || 'Звонок недоступен'), 'error');
         cleanupCall(true);
     });
     socket.on('call_ended', data => {
         if (data?.callId && data.callId !== callState.callId) return;
+        if (!callState.active && !callState.incoming) return;
         toast('📞 Собеседник завершил звонок', 'info');
         cleanupCall(false);
+    });
+    // Другая вкладка/устройство этого же пользователя ответила или отклонила звонок.
+    socket.on('call_handled', data => {
+        if (callState.incoming && !callState.active && data?.callId === callState.callId) {
+            toast(data.by === 'accepted' ? '📞 Ответили на другом устройстве' : '📞 Отклонено на другом устройстве', 'info');
+            cleanupCall(true);
+        }
     });
 
     socket.on('webrtc_offer', async data => {
@@ -412,7 +486,7 @@ function toggleMute() {
 
 function endCall(silent = false) {
     const partner = callState.callPartner;
-    if (partner && callState.callId && !silent) emitCall('call_ended', { callId: callState.callId, toUserId: partner.id });
+    if (partner && callState.callId && socket?.connected) socket.emit('call_ended', { callId: callState.callId, toUserId: partner.id });
     if (!silent && callState.startTime) {
         const seconds = Math.floor((Date.now() - callState.startTime) / 1000);
         toast(`📞 Звонок завершён · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2,'0')}`, 'info');
@@ -454,6 +528,7 @@ function playRingTone() {
     if (!AudioCtx) return;
     let ctx;
     try { ctx = new AudioCtx(); } catch (_) { return; }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const master = ctx.createGain();
     master.gain.value = 0.055;
     master.connect(ctx.destination);
@@ -488,3 +563,10 @@ function stopRingTone() {
 }
 
 console.log('✅ KiberChat calls.js загружен');
+
+// Если вкладку закрыли или приложение выгрузили во время звонка — сразу сообщаем собеседнику.
+window.addEventListener('pagehide', () => {
+    if ((callState.active || callState.incoming) && callState.callPartner && callState.callId && socket?.connected) {
+        try { socket.emit('call_ended', { callId: callState.callId, toUserId: callState.callPartner.id }); } catch (_) {}
+    }
+});

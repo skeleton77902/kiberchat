@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KiberChat</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #06070b; color: #d9fff4; font-family: system-ui, sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+    p { color: #9fb3ad; line-height: 1.5; max-width: 320px; margin: 8px auto 20px; }
+    button { background: #00f5a0; color: #06070b; border: 0; border-radius: 12px; padding: 12px 22px; font-size: 16px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div>
+    <div style="font-size:44px">📡</div>
+    <h2>Нет связи с сервером</h2>
+    <p>Проверь интернет. Если сервер давно не использовали, он «просыпается» — это может занять до минуты. Я подключусь автоматически.</p>
+    <button onclick="go()">Повторить сейчас</button>
+  </div>
+  <script>
+    const SERVER = 'https://dedsec-messenger.onrender.com';
+    function go() { location.href = SERVER; }
+    // Каждые несколько секунд проверяем, отвечает ли сервер, и сразу открываем чат.
+    setInterval(() => { fetch(SERVER + '/healthz', { mode: 'no-cors', cache: 'no-store' }).then(go).catch(() => {}); }, 5000);
+  </script>
+</body>
+</html>

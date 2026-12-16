@@ -474,8 +474,13 @@ async function loadContactsFromServer() {
         const friendNames = contacts.map(c => c.username);
         const friends = DB.get('friends', {}); friends[currentUser.username] = friendNames; DB.set('friends', friends);
         const users = DB.get('users', {});
-        contacts.forEach(c => { users[c.username] = { id:c.id, username:c.username, color:c.avatar_color, eternalStatus:c.eternal_status, status:c.status, bio:c.bio }; });
-        DB.set('users', users); renderFriends();
+        contacts.forEach(c => {
+            users[c.username] = { id:c.id, username:c.username, color:c.avatar_color, eternalStatus:c.eternal_status, status:c.status, bio:c.bio };
+            unreadCounts[c.id] = isViewingDm(c.username) ? 0 : (Number(c.unread) || 0);
+        });
+        DB.set('users', users);
+        contacts.forEach(c => { if (unreadCounts[c.id] > 0) ensureDmChannel(c.username, true); });
+        renderFriends(); renderChannels(); updateTitleBadge();
     } catch (e) { console.warn('contacts:', e.message); }
 }
 function isUserOnline(username) {
@@ -498,5 +503,5 @@ function renderFriends() {
     const container=document.getElementById('friendsList'); if(!container)return;
     const friends=getFriends(currentUser.username); const users=DB.get('users',{});
     if(!friends.length){container.innerHTML='<div style="padding:8px 12px;font-size:12px;color:var(--text2);">Нет друзей в этой вселенной</div>';return;}
-    container.innerHTML=friends.map(f=>{const u=users[f]||{color:'#97ce4c'};const online=isUserOnline(f);const badge=isFounder(f)?'<span class="founder-crown">👑</span>':(isPoop(f)?'<span class="poop-badge">💩</span>':'');return `<div class="friend ${online?'online':''}" onclick="openProfile('${escapeHtml(f)}')"><div class="friend-avatar avatar-wrap" style="background:${u.color||'#97ce4c'}">${escapeHtml(f[0]?.toUpperCase()||'?')}${badge}</div><div class="friend-name">${escapeHtml(f)}</div></div>`;}).join('');
+    container.innerHTML=friends.map(f=>{const u=users[f]||{color:'#97ce4c'};const online=isUserOnline(f);const badge=isFounder(f)?'<span class="founder-crown">👑</span>':(isPoop(f)?'<span class="poop-badge">💩</span>':'');return `<div class="friend ${online?'online':''}" onclick="openProfile('${escapeHtml(f)}')"><div class="friend-avatar avatar-wrap" style="background:${u.color||'#97ce4c'}">${escapeHtml(f[0]?.toUpperCase()||'?')}${badge}</div><div class="friend-name">${escapeHtml(f)}</div>${unreadBadgeHtml(f)}</div>`;}).join('');
 }

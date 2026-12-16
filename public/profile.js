@@ -149,8 +149,8 @@ function openChatWithProfile() {
 
     closeModal('profileModal');
 
-    const dmName = 'dm_' + [currentUser.username, viewingProfile].sort().join('_');
-    const channels = DB.get('channels', []);
+    const dmName = dmChannelName(currentUser.username, viewingProfile);
+    const channels = DB.get('channels', ['general']);
 
     if (!channels.includes(dmName)) {
         channels.push(dmName);

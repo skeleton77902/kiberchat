@@ -1,0 +1,19 @@
+{
+  "appId": "com.kiberchat.app",
+  "appName": "KiberChat",
+  "webDir": "www",
+  "server": {
+    "url": "https://dedsec-messenger.onrender.com",
+    "cleartext": false,
+    "errorPath": "error.html",
+    "allowNavigation": [
+      "dedsec-messenger.onrender.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#000000",
+    "appendUserAgent": "KiberChatApp"
+  },
+  "appendUserAgent": "KiberChatApp"
+}

@@ -1,17 +1,64 @@
-# kiberchat
+# KiberChat
 
+Приватный мессенджер: личные чаты, друзья, голосовые звонки (WebRTC). Node.js + Express + Socket.IO, база SQLite (sql.js).
 
-## Server-backed architecture (updated)
+## Быстрый старт
 
-The messenger now uses the server as the source of truth for authentication, contacts, direct messages and Socket.IO/WebRTC signaling. Browser localStorage is only a presentation cache and is never used to store passwords, password hashes, salts, sessions or TOTP secrets.
+```bash
+npm install
+npm start      # http://localhost:3000
+npm test       # автотест сервера: сообщения, история, звонки, сохранение данных
+```
 
-### Production / Render
-- Set DB_PATH to a path on a Render Persistent Disk if SQLite data must survive redeploys/restarts.
-- The app serves on PORT supplied by Render.
-- Run with npm start.
-- For multi-instance production, replace SQLite/sql.js with PostgreSQL and move sessions/rate limiting to shared infrastructure.
+После копирования файлов в свой репозиторий выполните `npm install` (обновится `package-lock.json`) и закоммитьте его.
 
+Для проверки с телефона по http в локальной сети запускайте с `INSECURE_COOKIES=1` (на https не включать).
 
-## Visual identity
+## Деплой на Render: что обязательно настроить
 
-KiberChat uses an original Obsidian / Aurora visual system: dark editorial surfaces, restrained violet/sky accents, soft glass panels and minimal motion. The interface does not intentionally reproduce any third-party entertainment franchise branding, characters, artwork, or signature visual motifs.
+### 1. База данных (иначе аккаунты и сообщения пропадают)
+
+На бесплатном тарифе Render локальные файлы стираются при каждом перезапуске, деплое и «засыпании» (сервис засыпает после 15 минут без запросов). Поэтому есть два варианта:
+
+- **Внешняя PostgreSQL** (рекомендуется): задайте переменную `DATABASE_URL`. Сервер сам создаст таблицу и будет хранить в ней базу. Бесплатная база самого Render удаляется через 30 дней после создания, поэтому берите внешнюю (например Neon или Supabase — у них есть бесплатные тарифы, условия смотрите при регистрации) или платную.
+- **Платный Render + Persistent Disk**: подключите диск и задайте `DB_PATH=/var/data/dedsec_messenger.db`.
+
+Если `DATABASE_URL` не задан, при старте в логах будет предупреждение.
+
+### 2. TURN-сервер (иначе звонки между разными сетями не соединяются)
+
+Звонок идёт напрямую между телефонами. Через одни STUN-серверы он соединяется не всегда (Wi-Fi ↔ мобильный интернет, строгие роутеры). Нужен TURN. Выберите один вариант и задайте переменные окружения на Render:
+
+| Вариант | Переменные |
+|---|---|
+| Metered (бесплатный аккаунт на metered.ca) | `METERED_DOMAIN` (вида `yourapp.metered.live`), `METERED_API_KEY` |
+| Любой TURN с постоянным логином | `TURN_URLS` (через запятую), `TURN_USERNAME`, `TURN_CREDENTIAL` |
+| Свой coturn (`use-auth-secret`) | `TURN_URLS`, `TURN_SECRET` |
+
+Без этих переменных сервер отдаёт только STUN и запасной публичный TURN, который может не работать. В консоли браузера при этом будет предупреждение.
+
+### 3. Проверка
+
+- `https://ВАШ-САЙТ/healthz` отвечает `{"ok":true,...}`; поле `persistent: true` значит, что включена внешняя база.
+- Первый запрос после простоя может идти до минуты: сервер просыпается. Приложение и сайт показывают баннер «Подключаюсь к серверу…» и подключаются сами.
+
+## Android-приложение
+
+Папка `app/` — оболочка на Capacitor, которая открывает ваш сайт как приложение и даёт права на микрофон. APK собирается в облаке через GitHub Actions, подробности в `app/README.md`.
+
+## Как это работает
+
+- **Сообщения.** Отправляются обычным запросом `POST /api/messages` с уникальным `clientId`: при сбое можно нажать «повторить», дубля не будет. Получателю сообщение мгновенно приходит через Socket.IO. История — последние 200 сообщений чата. Непрочитанные считаются на сервере и показываются бейджем и в заголовке вкладки.
+- **Звонки.** Сигнализация идёт через Socket.IO, звук — напрямую (WebRTC). Список STUN/TURN выдаёт сервер (`GET /api/ice`).
+- **Связь.** Клиент сам переподключается после обрыва или «пробуждения» сервера, подтягивает пропущенные сообщения; короткий обрыв не сбрасывает звонок.
+
+## Ограничения
+
+- Звонки и уведомления работают, пока приложение или вкладка открыты. Чтобы телефон звонил при закрытом приложении, нужны push-уведомления (Firebase Cloud Messaging) и нативный экран входящего звонка. Это отдельный этап.
+- Общие каналы (`#general` и созданные вручную) локальные: их сообщения хранятся только в браузере. Личные чаты полностью серверные.
+- Сервер рассчитан на один экземпляр (база загружена в память).
+- Версии для iPhone в проекте нет: её сборка требует Mac и Xcode. Сайт можно добавить на экран «Домой».
+
+## Визуальный стиль
+
+KiberChat использует оригинальную визуальную систему Obsidian / Aurora: тёмные поверхности, сдержанные фиолетово-голубые акценты, мягкие стеклянные панели и минимум анимации. Интерфейс намеренно не воспроизводит брендинг, персонажей, графику или фирменные мотивы сторонних франшиз.

@@ -1,61 +1,18 @@
 // ============================================
-// ICE SERVERS CONFIG для WebRTC
-// STUN — определяет IP
-// TURN — ретранслирует трафик (работает всегда)
+// ICE SERVERS — ЗАПАСНОЙ вариант для WebRTC
 // ============================================
-
+// Основной список приходит с сервера (GET /api/ice) и собирается из переменных окружения
+// (METERED_DOMAIN + METERED_API_KEY, либо TURN_URLS + TURN_USERNAME + TURN_CREDENTIAL, либо TURN_URLS + TURN_SECRET).
+// Этот файл используется только если /api/ice недоступен. Публичный TURN без регистрации нестабилен,
+// поэтому для звонков между разными сетями (Wi-Fi <-> мобильный интернет) настрой собственный TURN.
 window.ICE_CONFIG = {
     iceServers: [
-        // STUN серверы Google
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
-        { urls: 'stun:stun4.l.google.com:19302' },
-
-        // ===== TURN серверы =====
-        // OpenRelay (бесплатный публичный)
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
         {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-        {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-        {
-            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-        {
-            urls: 'turn:openrelay.metered.ca:80?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-
-        // Дополнительный TURN сервер (резерв)
-        {
-            urls: 'turn:standard.relay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-        {
-            urls: 'turn:standard.relay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-        },
-        {
-            urls: 'turn:standard.relay.metered.ca:443?transport=tcp',
+            urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443?transport=tcp'],
             username: 'openrelayproject',
             credential: 'openrelayproject'
         }
     ],
-
-    iceTransportPolicy: 'all',
-    iceCandidatePoolSize: 10
+    iceCandidatePoolSize: 0
 };
-
-console.log('🔧 ICE_CONFIG загружен:', window.ICE_CONFIG.iceServers.length, 'серверов');

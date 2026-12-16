@@ -45,8 +45,54 @@ let callState = {
     ringToneNodes: []
 };
 
-// Активные PeerJS соединения
+// Активные PeerJS соединения (устаревшее, оставлено для совместимости)
 const activeConnections = {};
+
+// ============================================
+// ЛИЧНЫЕ ЧАТЫ: имя канала <-> собеседник
+// ============================================
+// Раньше собеседник искался через split('_'), и чат ломался у ников с «_» (например krutoy_sigma).
+function dmChannelName(a, b) { return 'dm_' + [a, b].sort().join('_'); }
+function getDmPartner(channel, me) {
+    me = me || (typeof currentUser !== 'undefined' && currentUser ? currentUser.username : null);
+    if (!channel || !channel.startsWith('dm_') || !me) return null;
+    const body = channel.slice(3);
+    const candidates = [];
+    if (body.startsWith(me + '_')) candidates.push(body.slice(me.length + 1));
+    if (body.endsWith('_' + me)) candidates.push(body.slice(0, body.length - me.length - 1));
+    const valid = candidates.filter(Boolean);
+    if (!valid.length) return null;
+    if (valid.length === 1) return valid[0];
+    let known = {};
+    try { known = JSON.parse(localStorage.getItem('kc_users')) || {}; } catch (_) {}
+    return valid.find(c => known[c]) || valid[0];
+}
+
+// Непрочитанные: id собеседника -> количество
+const unreadCounts = {};
+function unreadForUsername(username) {
+    let users = {};
+    try { users = JSON.parse(localStorage.getItem('kc_users')) || {}; } catch (_) {}
+    const id = users[username] && users[username].id;
+    return id ? (unreadCounts[id] || 0) : 0;
+}
+function unreadBadgeHtml(username) {
+    const n = unreadForUsername(username);
+    return n > 0 ? `<span class="unread-badge">${n > 99 ? '99+' : n}</span>` : '';
+}
+const BASE_TITLE = document.title;
+function updateTitleBadge() {
+    const total = Object.values(unreadCounts).reduce((a, b) => a + (b || 0), 0);
+    document.title = (total > 0 ? `(${total}) ` : '') + BASE_TITLE;
+}
+
+function setConnBanner(text, kind) {
+    const el = document.getElementById('connBanner');
+    if (!el) return;
+    if (!text) { el.classList.remove('show'); return; }
+    el.textContent = text;
+    el.className = 'conn-banner show ' + (kind || '');
+}
 
 // ============================================
 // БАЗА ДАННЫХ (localStorage)
@@ -76,9 +122,11 @@ function closeModal(id) {
 }
 
 function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+// В атрибут src можно подставлять только обычный https-адрес (иначе через «gif» можно внедрить скрипт).
+function safeHttpsUrl(url) {
+    return /^https:\/\/[^\s"'<>`]+$/.test(String(url || '')) ? String(url) : '';
 }
 
 function toast(message, type = 'info') {

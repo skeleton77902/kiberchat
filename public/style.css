@@ -2768,3 +2768,47 @@ video {
         transition-duration: .001ms !important;
     }
 }
+
+
+/* ============================================
+   Надёжность чата: индикаторы (непрочитанные, отправка, связь)
+   ============================================ */
+.unread-badge,
+.channel span.unread-badge,
+.friend span.unread-badge,
+.sidebar .channel span.unread-badge,
+.sidebar .friend span.unread-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--accent2, #00d2ff);
+    color: #06070b;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    flex-shrink: 0;
+}
+.msg-pending { opacity: .6; }
+.msg-state { margin-left: 8px; font-size: 11px; color: var(--text2); }
+.msg-state-failed { color: var(--red); cursor: pointer; text-decoration: underline; }
+.conn-banner {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10000;
+    padding: calc(6px + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))) 12px 6px;
+    text-align: center; font-size: 13px; font-weight: 600;
+    background: #7a4b00; color: #fff3d6;
+    transform: translateY(-120%); transition: transform .25s ease;
+    pointer-events: none;
+}
+.conn-banner.show { transform: translateY(0); }
+.conn-banner.error { background: #7a1f1f; color: #ffe3e3; }
+
+/* Вырезы и системные панели телефона (в приложении) */
+@supports (padding: max(0px)) {
+    .topbar { padding-top: max(12px, env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
+    .chat-input { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); }
+}

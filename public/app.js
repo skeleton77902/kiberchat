@@ -48,6 +48,7 @@ function logout() {
         localStream = null;
     }
 
+    try { socket && socket.disconnect(); } catch (e) {}
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => { DB.remove('user'); location.reload(); });
 }
 
@@ -88,11 +89,11 @@ function renderChannels() {
     container.innerHTML = channels.map(ch => {
         const isDM = ch.startsWith('dm_');
         let displayName = ch;
+        let dmOther = null;
 
         if (isDM) {
-            const parts = ch.substring(3).split('_');
-            const other = parts.find(p => p !== currentUser.username) || parts[0];
-            displayName = '@' + other;
+            dmOther = getDmPartner(ch) || ch.substring(3);
+            displayName = '@' + dmOther;
         }
 
         const icon = isDM ? 'fa-user' : (icons[ch] || 'fa-hashtag');
@@ -107,6 +108,7 @@ function renderChannels() {
             <div class="channel ${currentChannel === ch ? 'active' : ''}" onclick="selectChannel('${ch}')">
                 <span class="channel-icon"><i class="fas ${icon}"></i></span>
                 <span>${prefix}${displayName}</span>
+                ${isDM ? unreadBadgeHtml(dmOther) : ''}
             </div>
         `;
     }).join('') + `
@@ -123,7 +125,7 @@ function addChannel() {
     const clean = name.toLowerCase().replace(/[^a-z0-9-]/g, '');
     if (!clean) return;
 
-    const channels = DB.get('channels', []);
+    const channels = DB.get('channels', ['general']);
     if (channels.includes(clean)) return toast('Уже существует', 'error');
 
     channels.push(clean);
@@ -141,8 +143,7 @@ function selectChannel(name) {
     const callBtn = document.getElementById('callBtn');
 
     if (name.startsWith('dm_')) {
-        const parts = name.substring(3).split('_');
-        const other = parts.find(p => p !== currentUser.username) || parts[0];
+        const other = getDmPartner(name) || name.substring(3);
 
         document.getElementById('currentChannel').textContent = '💬 ' + other;
 
@@ -435,78 +436,323 @@ document.querySelectorAll('.modal-bg').forEach(bg => {
 });
 
 console.log('✅ app.js загружен');
-// ===== SERVER-BACKED CHAT OVERRIDES =====
-async function getCurrentContactId() {
-    if (!currentChannel?.startsWith('dm_')) return null;
-    const other = currentChannel.substring(3).split('_').find(p => p !== currentUser.username);
-    if (!other) return null;
-    const cached = DB.get('users', {})[other];
-    if (cached?.id) return cached.id;
+// ===== SERVER-BACKED CHAT =====
+// Источник правды — сервер. localStorage хранит только список каналов и кеш пользователей.
+// Сообщения отправляются обычным HTTP-запросом (с повтором при сбое), а Socket.IO нужен для мгновенной доставки.
+const dmState = {};   // id собеседника -> { msgs: [], loaded: boolean }
+let renderToken = 0;
+
+function dmGet(contactId) {
+    const key = Number(contactId);
+    return dmState[key] || (dmState[key] = { msgs: [], loaded: false });
+}
+
+function cachedUserById(id) {
+    if (currentUser && Number(id) === Number(currentUser.userId)) return currentUser.username;
+    const users = DB.get('users', {});
+    return Object.keys(users).find(name => Number(users[name].id) === Number(id)) || null;
+}
+
+async function resolveUsername(id) {
+    const cached = cachedUserById(id);
+    if (cached) return cached;
     try {
-        const u = await apiJson('/api/user-by-name/' + encodeURIComponent(other));
-        if (u?.id) {
-            const users = DB.get('users', {}); users[other] = { username: u.username, id: u.id, color: u.avatar_color, eternalStatus: u.eternal_status }; DB.set('users', users);
-            return u.id;
+        const u = await apiJson('/api/user/' + Number(id));
+        if (u && u.username) {
+            const users = DB.get('users', {});
+            users[u.username] = { username: u.username, id: u.id, color: u.avatar_color, eternalStatus: u.eternal_status, status: u.status };
+            DB.set('users', users);
+            return u.username;
         }
     } catch (_) {}
     return null;
 }
 
+async function getCurrentContactId() {
+    const other = getDmPartner(currentChannel);
+    if (!other) return null;
+    const cached = DB.get('users', {})[other];
+    if (cached && cached.id) return Number(cached.id);
+    try {
+        const u = await apiJson('/api/user-by-name/' + encodeURIComponent(other));
+        if (u && u.id) {
+            const users = DB.get('users', {});
+            users[other] = { username: u.username, id: u.id, color: u.avatar_color, eternalStatus: u.eternal_status };
+            DB.set('users', users);
+            return Number(u.id);
+        }
+    } catch (_) {}
+    return null;
+}
+
+function currentContactIdSync() {
+    const other = getDmPartner(currentChannel);
+    const user = other && DB.get('users', {})[other];
+    return user && user.id ? Number(user.id) : null;
+}
+
+function isViewingDm(username) {
+    return !!currentChannel && currentChannel.startsWith('dm_') && getDmPartner(currentChannel) === username
+        && currentView === 'chat' && document.visibilityState === 'visible';
+}
+
+function ensureDmChannel(username, quiet) {
+    const name = dmChannelName(currentUser.username, username);
+    const channels = DB.get('channels', ['general']);
+    if (!channels.includes(name)) { channels.push(name); DB.set('channels', channels); }
+    if (!quiet) renderChannels();
+}
+
+function serverRowToMsg(m) {
+    const senderId = Number(m.sender_id);
+    return {
+        id: m.id,
+        clientId: m.clientId || m.client_id || null,
+        author: senderId === Number(currentUser.userId) ? currentUser.username : (cachedUserById(senderId) || m.author || 'User'),
+        text: m.message !== undefined ? m.message : m.text,
+        type: m.type || 'text',
+        time: new Date(m.created_at).getTime() || Date.now(),
+        sender_id: senderId
+    };
+}
+
+// История с сервера + всё, что пришло/отправилось, пока она грузилась (снимок истории мог устареть).
+// Сообщения никогда не выбрасываем: объединяем по id/clientId, подтверждённые сортируем по id, неотправленные — в конец.
+function mergeHistory(st, rows) {
+    const fromServer = rows.map(serverRowToMsg);
+    const ids = new Set(fromServer.map(m => m.id));
+    const clientIds = new Set(fromServer.map(m => m.clientId).filter(Boolean));
+    const local = st.msgs.filter(m => !(m.id && ids.has(m.id)) && !(m.clientId && clientIds.has(m.clientId)));
+    const confirmed = fromServer.concat(local.filter(m => m.id)).sort((a, b) => a.id - b.id);
+    const unsent = local.filter(m => !m.id).sort((a, b) => a.time - b.time);
+    return confirmed.concat(unsent);
+}
+
+// Убираем возможные дубли подтверждённых сообщений (одинаковый id), порядок сохраняем.
+function dedupeById(st) {
+    const seen = new Set();
+    st.msgs = st.msgs.filter(m => { if (!m.id) return true; if (seen.has(m.id)) return false; seen.add(m.id); return true; });
+}
+
+// Добавляет сообщение или обновляет уже существующее (по id или clientId) ПРЯМО В ТОМ ЖЕ объекте.
+// true — сообщение новое, false — оно уже было (дубль от сокета/повтора).
+function upsertMessage(st, msg) {
+    const idx = st.msgs.findIndex(x => (x.id && msg.id && x.id === msg.id) || (x.clientId && msg.clientId && x.clientId === msg.clientId));
+    if (idx >= 0) { Object.assign(st.msgs[idx], msg, { pending: false, failed: false }); dedupeById(st); return false; }
+    st.msgs.push(msg);
+    return true;
+}
+
+// ---------------------------------------------------------------- отрисовка
+function renderLocalMessages(msgs, container, forceScroll) {
+    if (!msgs.length) {
+        container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text2);font-style:italic;">Тут пусто, как в голове Джерри...</div>';
+        return;
+    }
+    const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 140;
+    const users = DB.get('users', {});
+    container.innerHTML = msgs.map(m => {
+        const author = m.author || 'User';
+        const isFound = isFounder(author);
+        const isPoopUser = isPoop(author);
+        const color = (users[author] && users[author].color) || (isFound ? '#f5d547' : '#97ce4c');
+        const time = new Date(m.time || Date.now()).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const badge = isFound ? '<span class="founder-crown">👑</span>' : (isPoopUser ? '<span class="poop-badge">💩</span>' : '');
+        const msgBadge = isFound ? '<span class="msg-badge badge-founder">ЛЕГЕНДА</span>' : (isPoopUser ? '<span class="msg-badge badge-poop">КАКАШКА</span>' : '');
+        let content;
+        if (m.type === 'sticker') {
+            content = `<div class="msg-sticker">${escapeHtml(m.text)}</div>`;
+        } else if (m.type === 'gif' && safeHttpsUrl(m.text)) {
+            content = `<img src="${escapeHtml(safeHttpsUrl(m.text))}" class="msg-gif" alt="GIF" loading="lazy">`;
+        } else {
+            content = `<div class="msg-text">${escapeHtml(m.text)}</div>`;
+        }
+        let state = '';
+        if (m.pending) state = '<span class="msg-state">⏳ отправка…</span>';
+        else if (m.failed) state = `<span class="msg-state msg-state-failed" onclick="retryMessage('${escapeHtml(m.clientId)}')">❌ не отправлено · повторить</span>`;
+        return `<div class="msg ${isFound ? 'msg-founder' : ''} ${isPoopUser ? 'msg-poop' : ''} ${m.pending ? 'msg-pending' : ''}"><div class="msg-avatar avatar-wrap" style="background:${escapeHtml(color)}">${escapeHtml((author[0] || '?').toUpperCase())}${badge}</div><div class="msg-body"><div class="msg-header"><span class="msg-author" style="color:${escapeHtml(color)}">${escapeHtml(author)}</span>${msgBadge}<span class="msg-time">${time}</span>${state}</div>${content}</div></div>`;
+    }).join('');
+    if (forceScroll || nearBottom) container.scrollTop = container.scrollHeight;
+}
+
+function renderDm(contactId, forceScroll) {
+    const container = document.getElementById('chatMessages');
+    if (!container || currentContactIdSync() !== Number(contactId)) return; // открыт другой чат
+    renderLocalMessages(dmGet(contactId).msgs, container, forceScroll);
+}
+
 async function renderMessages() {
     const container = document.getElementById('chatMessages');
     if (!container) return;
-    if (!currentChannel?.startsWith('dm_')) {
-        const messages = DB.get('messages', {}); const msgs = messages[currentChannel] || [];
-        renderLocalMessages(msgs, container); return;
+    if (!currentChannel || !currentChannel.startsWith('dm_')) {
+        renderLocalMessages(DB.get('messages', {})[currentChannel] || [], container, true);
+        return;
     }
-    container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text2);">⏳ Загружаю сообщения...</div>';
+    const token = ++renderToken;
     const contactId = await getCurrentContactId();
-    if (!contactId) return renderLocalMessages([], container);
+    if (token !== renderToken) return;
+    if (!contactId) { renderLocalMessages([], container); return; }
+    const st = dmGet(contactId);
+    unreadCounts[contactId] = 0; renderChannels(); renderFriends(); updateTitleBadge();
+    if (st.loaded) renderLocalMessages(st.msgs, container, true);
+    else container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text2);">⏳ Загружаю сообщения...</div>';
     try {
         const rows = await apiJson('/api/messages/' + contactId);
-        const users = DB.get('users', {});
-        const msgs = rows.map(m => ({ author: m.sender_id === currentUser.userId ? currentUser.username : (Object.values(users).find(u => u.id === m.sender_id)?.username || 'User'), text: m.message, type: m.type || 'text', time: new Date(m.created_at).getTime(), sender_id: m.sender_id }));
-        renderLocalMessages(msgs, container);
-    } catch (e) { container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--red);">❌ ' + escapeHtml(e.message) + '</div>'; }
+        st.msgs = mergeHistory(st, rows);
+        st.loaded = true;
+        unreadCounts[contactId] = 0;
+        if (token === renderToken) renderLocalMessages(st.msgs, container, true);
+        renderChannels(); renderFriends(); updateTitleBadge();
+    } catch (e) {
+        if (token === renderToken && !st.loaded) {
+            container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--red);">❌ ' + escapeHtml(e.message) +
+                '<br><button class="btn btn-primary" style="margin-top:14px" onclick="renderMessages()">Повторить</button></div>';
+        }
+    }
 }
 
-function renderLocalMessages(msgs, container) {
-    if (!msgs.length) { container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--text2);font-style:italic;">Тут пусто, как в голове Джерри...</div>'; return; }
-    const users = DB.get('users', {});
-    container.innerHTML = msgs.map(m => {
-        const author = m.author || 'User'; const isFound = isFounder(author); const isPoopUser = isPoop(author);
-        const color = users[author]?.color || (isFound ? '#f5d547' : '#97ce4c');
-        const time = new Date(m.time || Date.now()).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' });
-        const badge = isFound ? '<span class="founder-crown">👑</span>' : (isPoopUser ? '<span class="poop-badge">💩</span>' : '');
-        const msgBadge = isFound ? '<span class="msg-badge badge-founder">ЛЕГЕНДА</span>' : (isPoopUser ? '<span class="msg-badge badge-poop">КАКАШКА</span>' : '');
-        let content = m.type === 'sticker' ? `<div class="msg-sticker">${escapeHtml(m.text)}</div>` : (m.type === 'gif' ? `<img src="${escapeHtml(m.text)}" class="msg-gif" alt="GIF">` : `<div class="msg-text">${escapeHtml(m.text)}</div>`);
-        return `<div class="msg ${isFound?'msg-founder':''} ${isPoopUser?'msg-poop':''}"><div class="msg-avatar avatar-wrap" style="background:${color}">${escapeHtml(author[0]?.toUpperCase() || '?')}${badge}</div><div class="msg-body"><div class="msg-header"><span class="msg-author" style="color:${color}">${escapeHtml(author)}</span>${msgBadge}<span class="msg-time">${time}</span></div>${content}</div></div>`;
-    }).join('');
-    container.scrollTop = container.scrollHeight;
+// ---------------------------------------------------------------- отправка
+function newClientId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
+async function sendChatMessage(text, type) {
+    const receiverId = await getCurrentContactId();
+    if (!receiverId) { toast('❌ Собеседник не найден', 'error'); return false; }
+    const st = dmGet(receiverId);
+    const msg = { clientId: newClientId(), author: currentUser.username, text, type: type || 'text', time: Date.now(), sender_id: currentUser.userId, receiverId, pending: true };
+    st.msgs.push(msg);
+    deliverMessage(msg, true);
+    return true;
+}
+
+// Сообщение сразу появляется в чате («отправка…») и уходит на сервер; при сбое можно нажать «повторить».
+// clientId делает повтор безопасным: сервер не создаст дубль.
+async function deliverMessage(msg, forceScroll) {
+    msg.pending = true; msg.failed = false;
+    renderDm(msg.receiverId, forceScroll);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000); // бесплатный Render просыпается до ~минуты
+    try {
+        const saved = await apiJson('/api/messages', {
+            method: 'POST',
+            signal: ctrl.signal,
+            body: JSON.stringify({ receiverId: msg.receiverId, message: msg.text, type: msg.type, clientId: msg.clientId })
+        });
+        const st = dmGet(msg.receiverId);
+        const real = serverRowToMsg(saved);
+        real.clientId = msg.clientId;
+        Object.assign(msg, real, { pending: false, failed: false });
+        // Запись в списке могла быть заменена (эхо сокета или перезагрузка истории) — ищем её по id/clientId.
+        const idx = st.msgs.findIndex(x => x === msg || (x.id && x.id === real.id) || (x.clientId && x.clientId === msg.clientId));
+        if (idx >= 0) Object.assign(st.msgs[idx], real, { pending: false, failed: false });
+        else st.msgs.push(msg);
+        dedupeById(st);
+    } catch (e) {
+        msg.pending = false; msg.failed = true;
+        toast('❌ ' + (e.name === 'AbortError' ? 'Сервер не отвечает. Нажми «повторить» под сообщением.' : e.message), 'error');
+    } finally { clearTimeout(timer); }
+    renderDm(msg.receiverId);
+}
+
+function retryMessage(clientId) {
+    for (const key of Object.keys(dmState)) {
+        const msg = dmState[key].msgs.find(m => m.clientId === clientId && !m.id);
+        if (msg) { deliverMessage(msg, true); return; }
+    }
 }
 
 async function sendMessage() {
-    const input = document.getElementById('messageInput'); const text = input.value.trim(); if (!text || !currentChannel) return;
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text || !currentChannel) return;
     if (!currentChannel.startsWith('dm_')) {
-        const messages = DB.get('messages', {}); if (!messages[currentChannel]) messages[currentChannel] = [];
-        messages[currentChannel].push({ author: currentUser.username, text, time: Date.now(), type:'text' }); DB.set('messages', messages); input.value=''; input.style.height='auto'; renderMessages(); return;
+        // Общие каналы пока локальные (хранятся только в этом браузере) — как и раньше.
+        const messages = DB.get('messages', {});
+        if (!messages[currentChannel]) messages[currentChannel] = [];
+        messages[currentChannel].push({ author: currentUser.username, text, time: Date.now(), type: 'text' });
+        DB.set('messages', messages);
+        input.value = ''; input.style.height = 'auto';
+        renderMessages();
+        return;
     }
-    const receiverId = await getCurrentContactId(); if (!receiverId) return toast('❌ Собеседник не найден', 'error');
-    if (!socket?.connected) return toast('❌ Нет соединения с сервером', 'error');
-    socket.emit('send_message', { receiverId, message: text, type:'text' });
-    input.value=''; input.style.height='auto';
+    input.value = ''; input.style.height = 'auto';
+    if (!(await sendChatMessage(text, 'text'))) input.value = text;
 }
 
 async function sendSticker(sticker) {
-    const receiverId = await getCurrentContactId(); if (!receiverId) return toast('❌ Открой личный чат', 'error');
-    socket.emit('send_message', { receiverId, message: sticker, type:'sticker' }); document.getElementById('emojiPicker').classList.remove('show');
-}
-async function sendGif(index) {
-    const receiverId = await getCurrentContactId(); if (!receiverId) return toast('❌ Открой личный чат', 'error');
-    socket.emit('send_message', { receiverId, message: GIFS[index], type:'gif' }); document.getElementById('emojiPicker').classList.remove('show');
+    document.getElementById('emojiPicker').classList.remove('show');
+    if (!currentChannel || !currentChannel.startsWith('dm_')) return toast('❌ Открой личный чат', 'error');
+    await sendChatMessage(sticker, 'sticker');
 }
 
-function handleSocketMessage(data) {
-    const isForCurrent = currentChannel?.startsWith('dm_') && (Number(data.sender_id) === Number(currentUser.userId) || Number(data.receiver_id) === Number(currentUser.userId));
-    if (isForCurrent) renderMessages();
+async function sendGif(index) {
+    document.getElementById('emojiPicker').classList.remove('show');
+    if (!currentChannel || !currentChannel.startsWith('dm_')) return toast('❌ Открой личный чат', 'error');
+    await sendChatMessage(GIFS[index], 'gif');
 }
+
+// ---------------------------------------------------------------- приём
+let pingCtx = null;
+function playPing() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        pingCtx = pingCtx || new AudioCtx();
+        if (pingCtx.state === 'suspended') pingCtx.resume().catch(() => {});
+        const t = pingCtx.currentTime, osc = pingCtx.createOscillator(), gain = pingCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, t); osc.frequency.exponentialRampToValueAtTime(1175, t + 0.08);
+        gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(0.06, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        osc.connect(gain); gain.connect(pingCtx.destination); osc.start(t); osc.stop(t + 0.25);
+    } catch (_) {}
+}
+
+function notifyIncoming(name, msg) {
+    const preview = msg.type === 'sticker' ? msg.text : (msg.type === 'gif' ? 'GIF' : String(msg.text).slice(0, 60));
+    toast(`💬 ${name}: ${preview}`, 'info');
+    updateTitleBadge();
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
+    playPing();
+}
+
+// Событие Socket.IO «new_message»: приходит и получателю, и (эхом) другим вкладкам отправителя.
+async function handleSocketMessage(data) {
+    if (!currentUser || !data) return;
+    const mine = Number(data.sender_id) === Number(currentUser.userId);
+    const otherId = mine ? Number(data.receiver_id) : Number(data.sender_id);
+    const st = dmGet(otherId);
+    const msg = serverRowToMsg(data);
+    upsertMessage(st, msg); // копим всегда: история могла быть ещё в пути
+    const otherName = await resolveUsername(otherId);
+    if (!otherName) return;
+    const viewing = isViewingDm(otherName);
+    if (mine) { if (viewing) renderDm(otherId); return; }
+    ensureDmChannel(otherName, true);
+    if (viewing) {
+        renderDm(otherId);
+        apiJson('/api/messages/' + otherId + '/read', { method: 'POST' }).catch(() => {});
+    } else {
+        unreadCounts[otherId] = (unreadCounts[otherId] || 0) + 1;
+        notifyIncoming(otherName, msg);
+    }
+    renderChannels(); renderFriends(); updateTitleBadge();
+}
+
+// После обрыва связи (в том числе когда сервер «просыпается») подтягиваем пропущенное.
+async function resyncAfterReconnect() {
+    if (!currentUser) return;
+    await loadContactsFromServer();
+    if (currentChannel && currentChannel.startsWith('dm_')) renderMessages();
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !currentUser) return;
+    if (socket && !socket.connected && !socket.active) socket.connect();
+    const name = getDmPartner(currentChannel);
+    const id = currentContactIdSync();
+    if (name && id && isViewingDm(name) && unreadCounts[id]) {
+        unreadCounts[id] = 0;
+        apiJson('/api/messages/' + id + '/read', { method: 'POST' }).catch(() => {});
+        renderChannels(); renderFriends(); updateTitleBadge();
+    }
+});
+window.addEventListener('online', () => { if (socket && !socket.connected && !socket.active) socket.connect(); });
