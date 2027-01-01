@@ -474,7 +474,8 @@ async function loadContactsFromServer() {
         const friendNames = [...new Set(contacts.map(c => c.username).filter(Boolean))];
         const friends = DB.get('friends', {}); friends[currentUser.username] = friendNames; DB.set('friends', friends);
         // Старые локальные дубликаты личных каналов не должны размножаться при синхронизации.
-        const channels = [...new Set(DB.get('channels', ['general']))];
+        const channels = [...new Set(DB.get('channels', ['general']))]
+            .filter(ch => !String(ch).startsWith('dm_') || friendNames.includes(getDmPartner(ch)));
         DB.set('channels', channels);
         const users = DB.get('users', {});
         contacts.forEach(c => {
