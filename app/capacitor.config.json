@@ -1,6 +1,6 @@
 {
   "appId": "com.kiberchat.app",
-  "appName": "KiberChat",
+  "appName": "Cash-Line",
   "webDir": "www",
   "server": {
     "url": "https://dedsec-messenger.onrender.com",
