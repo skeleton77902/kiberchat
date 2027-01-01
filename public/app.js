@@ -158,6 +158,7 @@ function selectChannel(name) {
         document.getElementById('currentChannelSub').textContent = 'измерение';
         callBtn.style.display = 'none';
     }
+    updateChatActions();
 }
 
 function switchView(view, btn) {
@@ -497,9 +498,11 @@ function isViewingDm(username) {
 }
 
 function ensureDmChannel(username, quiet) {
+    if (!username || username === currentUser.username) return;
     const name = dmChannelName(currentUser.username, username);
-    const channels = DB.get('channels', ['general']);
-    if (!channels.includes(name)) { channels.push(name); DB.set('channels', channels); }
+    const channels = [...new Set(DB.get('channels', ['general']))];
+    if (!channels.includes(name)) channels.push(name);
+    DB.set('channels', channels);
     if (!quiet) renderChannels();
 }
 
@@ -541,6 +544,41 @@ function upsertMessage(st, msg) {
     if (idx >= 0) { Object.assign(st.msgs[idx], msg, { pending: false, failed: false }); dedupeById(st); return false; }
     st.msgs.push(msg);
     return true;
+}
+
+function updateChatActions() {
+    const actions = document.getElementById('chatActions');
+    if (actions) actions.style.display = currentChannel && currentChannel.startsWith('dm_') ? 'flex' : 'none';
+}
+async function clearCurrentChat() {
+    if (!currentChannel || !currentChannel.startsWith('dm_')) return;
+    const other = getDmPartner(currentChannel);
+    const id = await getCurrentContactId();
+    if (!id || !confirm('Очистить всю переписку с @' + other + '? Сообщения будут удалены у обоих пользователей.')) return;
+    try {
+        await apiJson('/api/messages/' + id, { method: 'DELETE' });
+        dmState[id] = { msgs: [], loaded: true };
+        renderMessages();
+        toast('Переписка очищена', 'success');
+    } catch (e) { toast('Не удалось очистить чат: ' + e.message, 'error'); }
+}
+async function deleteCurrentChat() {
+    if (!currentChannel || !currentChannel.startsWith('dm_')) return;
+    const other = getDmPartner(currentChannel);
+    const id = await getCurrentContactId();
+    if (!id || !confirm('Удалить чат с @' + other + '? Переписка будет удалена у обоих, а пользователь исчезнет из друзей.')) return;
+    try {
+        await apiJson('/api/contacts/' + id, { method: 'DELETE' });
+        delete dmState[id];
+        const friends = DB.get('friends', {});
+        friends[currentUser.username] = (friends[currentUser.username] || []).filter(n => n !== other);
+        DB.set('friends', friends);
+        const channels = DB.get('channels', ['general']).filter(n => n !== currentChannel);
+        DB.set('channels', channels);
+        currentChannel = 'general';
+        renderFriends(); renderChannels(); selectChannel('general');
+        toast('Чат удалён', 'success');
+    } catch (e) { toast('Не удалось удалить чат: ' + e.message, 'error'); }
 }
 
 // ---------------------------------------------------------------- отрисовка
