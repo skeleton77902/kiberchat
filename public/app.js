@@ -36,7 +36,7 @@ function closeMobileSidebarOnNavigation() {
 }
 
 function logout() {
-    if (!confirm('Выйти из KiberChat?')) return;
+    if (!confirm('Выйти из Cash-Line?')) return;
 
     if (peer) {
         try { peer.destroy(); } catch (e) {}
