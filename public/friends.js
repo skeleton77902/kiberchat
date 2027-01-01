@@ -471,8 +471,11 @@ console.log('✅ friends.js загружен');
 async function loadContactsFromServer() {
     try {
         const contacts = await apiJson('/api/contacts');
-        const friendNames = contacts.map(c => c.username);
+        const friendNames = [...new Set(contacts.map(c => c.username).filter(Boolean))];
         const friends = DB.get('friends', {}); friends[currentUser.username] = friendNames; DB.set('friends', friends);
+        // Старые локальные дубликаты личных каналов не должны размножаться при синхронизации.
+        const channels = [...new Set(DB.get('channels', ['general']))];
+        DB.set('channels', channels);
         const users = DB.get('users', {});
         contacts.forEach(c => {
             users[c.username] = { id:c.id, username:c.username, color:c.avatar_color, eternalStatus:c.eternal_status, status:c.status, bio:c.bio };
@@ -494,7 +497,9 @@ async function addFriend() {
     result.textContent='⏳ Добавляю...';
     try {
         const contact = await apiJson('/api/contacts/add', { method:'POST', body:JSON.stringify({ contactUsername:target }) });
-        const friends=DB.get('friends',{}); friends[currentUser.username]=[...(friends[currentUser.username]||[]),contact.username]; DB.set('friends',friends);
+        const friends=DB.get('friends',{});
+        friends[currentUser.username]=[...new Set([...(friends[currentUser.username]||[]),contact.username])];
+        DB.set('friends',friends);
         const users=DB.get('users',{}); users[contact.username]={id:contact.id,username:contact.username,color:contact.avatar_color,eternalStatus:contact.eternal_status,status:'offline'}; DB.set('users',users);
         result.textContent='✅ Друг добавлен!'; result.style.color='var(--green)'; renderFriends(); setTimeout(()=>closeModal('addFriendModal'),800);
     } catch(e) { result.textContent='❌ '+e.message; result.style.color='var(--red)'; }
