@@ -1,7 +1,7 @@
 {
   "name": "dedsec-messenger",
   "version": "1.1.0",
-  "description": "KiberChat — приватный мессенджер: сообщения и звонки",
+  "description": "Cash-Line — приватный мессенджер: сообщения и звонки",
   "main": "server.js",
   "engines": {
     "node": ">=18"
