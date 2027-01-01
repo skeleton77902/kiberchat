@@ -304,10 +304,33 @@ app.post('/api/contacts/add', auth, (req, res) => {
   const contact = dbGet('SELECT id,username,avatar_color,eternal_status FROM users WHERE lower(username)=lower(?) OR upper(dedsec_id)=upper(?)', [value, value]);
   if (!contact) return res.status(404).json({ error: 'User not found' });
   if (contact.id === req.user.id) return res.status(400).json({ error: 'Cannot add yourself' });
-  if (dbGet('SELECT id FROM contacts WHERE user_id=? AND contact_id=?', [req.user.id, contact.id])) return res.status(409).json({ error: 'Already in contacts' });
-  dbRun('INSERT OR IGNORE INTO contacts(user_id,contact_id) VALUES(?,?),(?,?)', [req.user.id, contact.id, contact.id, req.user.id]);
-  io.to(`user_${contact.id}`).emit('contact_added');
-  res.status(201).json(contact);
+  const alreadyAdded = isContact(req.user.id, contact.id);
+  if (!alreadyAdded) {
+    dbRun('INSERT OR IGNORE INTO contacts(user_id,contact_id) VALUES(?,?),(?,?)', [req.user.id, contact.id, contact.id, req.user.id]);
+    io.to(`user_${contact.id}`).emit('contact_added');
+  }
+  // Повторное добавление одного человека идемпотентно: второй контакт/чат не создаётся.
+  res.status(alreadyAdded ? 200 : 201).json(contact);
+});
+
+// Очистить историю личного чата с обеих сторон, сохранив контакт.
+app.delete('/api/messages/:contactId', auth, (req, res) => {
+  const contactId = Number(req.params.contactId);
+  if (!Number.isInteger(contactId) || contactId <= 0 || !isContact(req.user.id, contactId)) return res.status(403).json({ error: 'Нет доступа к этому чату' });
+  dbRun('DELETE FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  io.to(`user_${contactId}`).emit('chat_cleared', { userId: req.user.id });
+  io.to(`user_${req.user.id}`).emit('chat_cleared', { userId: contactId });
+  res.json({ success: true });
+});
+
+// Удалить чат полностью: очистить сообщения и удалить взаимную связь из контактов.
+app.delete('/api/contacts/:contactId', auth, (req, res) => {
+  const contactId = Number(req.params.contactId);
+  if (!Number.isInteger(contactId) || contactId <= 0 || !isContact(req.user.id, contactId)) return res.status(403).json({ error: 'Нет доступа к этому чату' });
+  dbRun('DELETE FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  dbRun('DELETE FROM contacts WHERE (user_id=? AND contact_id=?) OR (user_id=? AND contact_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  io.to(`user_${contactId}`).emit('contact_removed', { userId: req.user.id });
+  res.json({ success: true });
 });
 
 function isContact(a, b) { return !!dbGet('SELECT id FROM contacts WHERE user_id=? AND contact_id=?', [a, b]); }
