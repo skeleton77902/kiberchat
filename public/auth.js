@@ -343,7 +343,7 @@ async function start2FASetup() {
     tempSecret = generateTOTPSecret();
     document.getElementById('secretText').textContent = tempSecret;
 
-    const otpauthUrl = `otpauth://totp/KiberChat:${tempUser.username}?secret=${tempSecret}&issuer=KiberChat&algorithm=SHA1&digits=6&period=30`;
+    const otpauthUrl = `otpauth://totp/Cash-Line:${tempUser.username}?secret=${tempSecret}&issuer=Cash-Line&algorithm=SHA1&digits=6&period=30`;
     document.getElementById('qrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(otpauthUrl)}&bgcolor=ffffff&color=0a1a0a&margin=0`;
 
     gotoStep('2fa-setup');
