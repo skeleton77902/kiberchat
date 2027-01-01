@@ -327,6 +327,10 @@
                 <button class="call-icon-btn" id="callBtn" onclick="startCall()" style="display:none;">
                     <i class="fas fa-phone"></i>
                 </button>
+                <div class="chat-actions" id="chatActions" style="display:none;">
+                    <button class="chat-action-btn" onclick="clearCurrentChat()" title="Очистить переписку" aria-label="Очистить переписку"><i class="fas fa-broom"></i></button>
+                    <button class="chat-action-btn danger" onclick="deleteCurrentChat()" title="Удалить чат" aria-label="Удалить чат"><i class="fas fa-trash"></i></button>
+                </div>
             </div>
             <div class="tabs">
                 <button class="tab active" onclick="switchView('chat', this)">
