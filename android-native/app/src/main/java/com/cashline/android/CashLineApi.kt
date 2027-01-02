@@ -16,11 +16,8 @@ import java.util.concurrent.TimeUnit
 
 class CashLineApi(context: Context) {
     private val prefs = context.getSharedPreferences("cashline_session", Context.MODE_PRIVATE)
-    private val client = OkHttpClient.Builder()
-        .cookieJar(SessionCookieJar(prefs))
-        .connectTimeout(25, TimeUnit.SECONDS)
-        .readTimeout(35, TimeUnit.SECONDS)
-        .build()
+    private val client = OkHttpClient.Builder().cookieJar(SessionCookieJar(prefs))
+        .connectTimeout(25, TimeUnit.SECONDS).readTimeout(35, TimeUnit.SECONDS).build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val base = BuildConfig.API_BASE_URL.trimEnd('/')
 
@@ -51,20 +48,22 @@ class CashLineApi(context: Context) {
         }
     }
 
-    suspend fun me(): User = withContext(Dispatchers.IO) {
-        val o = request("/api/me")
-        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"), o.optString("bio"), o.optString("status"))
-    }
+    private fun user(o: JSONObject) = User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"), o.optString("bio"), o.optString("status"))
+
+    suspend fun me(): User = withContext(Dispatchers.IO) { user(request("/api/me")) }
 
     suspend fun login(username: String, password: String): User = withContext(Dispatchers.IO) {
         val o = request("/api/login", "POST", JSONObject().put("username", username).put("password", password))
-        if (o.optBoolean("requires2FA")) throw IllegalStateException("Для этого аккаунта требуется 2FA. Подключение подтверждения будет добавлено следующим этапом.")
-        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
+        if (o.optBoolean("requires2FA")) throw TwoFactorRequired()
+        user(o)
+    }
+
+    suspend fun login2fa(username: String, code: String): User = withContext(Dispatchers.IO) {
+        user(request("/api/login/2fa", "POST", JSONObject().put("username", username).put("code", code)))
     }
 
     suspend fun register(username: String, password: String): User = withContext(Dispatchers.IO) {
-        val o = request("/api/register", "POST", JSONObject().put("username", username).put("password", password))
-        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
+        user(request("/api/register", "POST", JSONObject().put("username", username).put("password", password)))
     }
 
     suspend fun logout() = withContext(Dispatchers.IO) { request("/api/logout", "POST"); Unit }
@@ -86,7 +85,6 @@ class CashLineApi(context: Context) {
     }
 
     suspend fun sendMessage(contactId: Int, text: String): ChatMessage = withContext(Dispatchers.IO) {
-        // Server contract: POST /api/messages with receiverId in JSON body.
         val o = request("/api/messages", "POST", JSONObject().put("receiverId", contactId).put("message", text))
         ChatMessage(o.optInt("id"), o.optInt("sender_id"), o.optString("message"), o.optString("created_at"))
     }
@@ -100,6 +98,8 @@ class CashLineApi(context: Context) {
         request("/api/support/chat", "POST", body).optString("answer")
     }
 }
+
+class TwoFactorRequired : Exception("Требуется код двухфакторной защиты")
 
 private class SessionCookieJar(private val prefs: android.content.SharedPreferences) : CookieJar {
     private var cookies: List<Cookie> = run {
