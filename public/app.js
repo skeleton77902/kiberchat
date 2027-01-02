@@ -69,6 +69,7 @@ function initUI() {
     renderChannels();
     selectChannel('general');
     renderFriends();
+    renderMobileChatList();
     refreshStats();
     renderBuilds();
     renderFeedback();
@@ -159,6 +160,8 @@ function selectChannel(name) {
         callBtn.style.display = 'none';
     }
     updateChatActions();
+    renderMobileChatList();
+    if (window.matchMedia('(max-width: 768px)').matches) document.body.classList.add('mobile-in-chat');
 }
 
 function switchView(view, btn) {
@@ -271,6 +274,7 @@ function sendMessage() {
     input.value = '';
     input.style.height = 'auto';
     renderMessages();
+    renderMobileChatList();
 }
 
 function handleInputKey(e) {
@@ -798,15 +802,16 @@ window.addEventListener('online', () => { if (socket && !socket.connected && !so
 
 // Mobile navigation actions — reuse existing application flows.
 function mobileNavChats(button) {
+    document.body.classList.remove('mobile-in-chat');
+    renderMobileChatList();
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
     if(button) button.classList.add('active');
     const chatTab=document.querySelector('.tabs .tab');
     if(chatTab) switchView('chat',chatTab);
-    toggleMobileSidebar();
 }
 function mobileNavCalls() {
     if(typeof currentChannel==='string' && currentChannel.startsWith('dm_')) startCall();
-    else { toast('Открой личный чат, чтобы начать звонок'); toggleMobileSidebar(); }
+    else { toast('Открой личный чат, чтобы начать звонок'); }
 }
 function mobileNavContacts() {
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
@@ -817,4 +822,61 @@ function mobileNavSettings() {
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
     const buttons=document.querySelectorAll('.mobile-bottom-nav button'); if(buttons[4]) buttons[4].classList.add('active');
     openMyProfile();
+}
+
+
+/* Mobile Cash-Line chat list — rendered from the current account's real data. */
+let mobileChatFilter = 'all';
+function setMobileChatFilter(filter, button) {
+    mobileChatFilter = filter;
+    document.querySelectorAll('.mobile-chat-filters button').forEach(b=>b.classList.toggle('active',b===button));
+    renderMobileChatList();
+}
+function mobileChatBack() {
+    document.body.classList.remove('mobile-in-chat');
+    renderMobileChatList();
+}
+function renderMobileChatList() {
+    const list=document.getElementById('mobileChatList');
+    if(!list || typeof currentUser==='undefined' || !currentUser) return;
+    const search=(document.getElementById('mobileChatSearch')?.value||'').trim().toLowerCase();
+    const users=DB.get('users',{});
+    const messages=DB.get('messages',{});
+    const channels=DB.get('channels',['general']);
+    const entries=[];
+    const seen=new Set();
+    const add=(channel,type,name,online,color)=>{
+        if(seen.has(channel)) return;
+        seen.add(channel);
+        const msgs=messages[channel]||[];
+        const last=msgs.length?msgs[msgs.length-1]:null;
+        const preview=last?(last.type==='sticker'?'Стикер':last.type==='gif'?'GIF':String(last.text||'')):(type==='channel'?'Канал Cash-Line':'Начни общение');
+        const time=last?.time?new Date(last.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+        entries.push({channel,type,name,online:!!online,color:color||'#163322',preview,time,lastTime:last?.time||0,unread:type==='personal'&&typeof unreadForUsername==='function'?unreadForUsername(name):0});
+    };
+    getFriends(currentUser.username).forEach(name=>{
+        const channel=dmChannelName(currentUser.username,name),u=users[name]||{};
+        add(channel,'personal',name,isUserOnline(name),u.color);
+    });
+    channels.forEach(ch=>{
+        if(ch.startsWith('dm_')){
+            const name=getDmPartner(ch)||ch.slice(3),u=users[name]||{};
+            add(ch,'personal',name,isUserOnline(name),u.color);
+        } else add(ch,'channel','#'+ch,false,'#123A2B');
+    });
+    entries.sort((a,b)=>b.lastTime-a.lastTime);
+    const filtered=entries.filter(e=>{
+        const matches=e.name.toLowerCase().includes(search)||e.preview.toLowerCase().includes(search);
+        const category=mobileChatFilter==='all'||(mobileChatFilter==='personal'&&e.type==='personal')||(mobileChatFilter==='channels'&&e.type==='channel')||(mobileChatFilter==='groups'&&e.type==='channel');
+        return matches&&category;
+    });
+    if(!filtered.length){list.innerHTML='<div class="mobile-chat-empty">Ничего не найдено</div>';return;}
+    list.innerHTML=filtered.map(e=>{
+        const crown=e.type==='personal'&&isFounder(e.name)?'<span style="color:#D9B65D;margin-left:4px">♛</span>':'';
+        const icon=e.type==='channel'?'<i class="fas fa-hashtag"></i>':escapeHtml(e.name.slice(0,1).toUpperCase());
+        const online=e.online?'<span class="mobile-online-dot"></span>':'';
+        const badge=e.unread>0?'<span class="mobile-unread">'+(e.unread>99?'99+':e.unread)+'</span>':'';
+        const channelArg=JSON.stringify(e.channel).replace(/</g,'\\u003c');
+        return '<button class="mobile-chat-item" type="button" onclick="selectChannel('+channelArg+')"><span class="mobile-chat-avatar">'+icon+online+'</span><span class="mobile-chat-copy"><span class="mobile-chat-line"><span class="mobile-chat-name">'+escapeHtml(e.name)+crown+'</span><span class="mobile-chat-meta"><span class="mobile-chat-time">'+escapeHtml(e.time)+'</span>'+badge+'</span></span><span class="mobile-chat-preview">'+escapeHtml(e.preview)+'</span></span></button>';
+    }).join('');
 }
