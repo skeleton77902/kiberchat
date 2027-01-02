@@ -351,6 +351,24 @@
         <div class="content">
             <!-- Chat -->
             <div class="view active" id="view-chat">
+                <div class="mobile-chat-home" id="mobileChatHome">
+                    <header class="mobile-brand-head">
+                        <div class="mobile-brand-lockup"><img src="/cashline-icon.svg" alt=""><div><strong>Cash-Line</strong><small>Общайся. Зарабатывай.</small></div></div>
+                        <button class="mobile-crown-button" type="button" onclick="openMyProfile()" aria-label="Профиль"><i class="fas fa-crown"></i></button>
+                    </header>
+                    <div class="mobile-search-row">
+                        <div class="mobile-search"><i class="fas fa-search"></i><input id="mobileChatSearch" type="search" placeholder="Поиск..." oninput="renderMobileChatList()"></div>
+                        <button class="mobile-filter-button" type="button" onclick="openAddFriend()" aria-label="Добавить контакт"><i class="fas fa-user-plus"></i></button>
+                    </div>
+                    <div class="mobile-chat-filters" role="tablist">
+                        <button class="active" type="button" onclick="setMobileChatFilter('all',this)">Все</button>
+                        <button type="button" onclick="setMobileChatFilter('personal',this)">Личные</button>
+                        <button type="button" onclick="setMobileChatFilter('groups',this)">Группы</button>
+                        <button type="button" onclick="setMobileChatFilter('channels',this)">Каналы</button>
+                    </div>
+                    <div class="mobile-chat-list" id="mobileChatList"></div>
+                    <button class="mobile-compose-button" type="button" onclick="openAddFriend()" aria-label="Новое сообщение"><i class="fas fa-pen"></i></button>
+                </div>
                 <div class="chat-messages" id="chatMessages"></div>
 
                 <div class="chat-input">
