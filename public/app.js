@@ -806,7 +806,7 @@ window.addEventListener('online', () => { if (socket && !socket.connected && !so
 
 // Mobile navigation actions — reuse existing application flows.
 function mobileNavChats(button) {
-    document.body.classList.remove('mobile-in-chat');
+    document.body.classList.remove('mobile-in-chat','mobile-profile-open');
     renderMobileChatList();
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
     if(button) button.classList.add('active');
@@ -823,9 +823,34 @@ function mobileNavContacts() {
     openAddFriend();
 }
 function mobileNavSettings() {
+    document.body.classList.remove('mobile-in-chat');
+    document.body.classList.add('mobile-profile-open');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    const profile=document.getElementById('view-profile');
+    if(profile) profile.classList.add('active');
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
     const buttons=document.querySelectorAll('.mobile-bottom-nav button'); if(buttons[4]) buttons[4].classList.add('active');
-    openMyProfile();
+    renderMobileProfile();
+}
+function renderMobileProfile() {
+    if(!currentUser) return;
+    const name=document.getElementById('mobileProfileName');
+    const id=document.getElementById('mobileProfileId');
+    const bio=document.getElementById('mobileProfileBio');
+    const privacy=document.getElementById('mobileProfilePrivacy');
+    if(name) name.textContent=currentUser.username;
+    if(id) id.textContent=currentUser.dedsecId?'ID '+currentUser.dedsecId:'@'+currentUser.username;
+    if(bio) bio.textContent=currentUser.bio||'Лучший мессенджер для твоих целей!';
+    if(privacy) privacy.textContent=currentUser.has2FA?'2FA включена':'Защищённая сессия';
+}
+function mobileOpenSupport() {
+    document.body.classList.remove('mobile-profile-open','mobile-in-chat');
+    document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
+    const chatTab=document.querySelector('.tabs .tab');
+    const supportTab=document.querySelectorAll('.tabs .tab')[3];
+    if(supportTab) switchView('support',supportTab);
+    const nav=document.querySelector('.mobile-bottom-nav button:last-child');
+    if(nav) nav.classList.add('active');
 }
 
 
