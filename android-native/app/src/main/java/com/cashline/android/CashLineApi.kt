@@ -1,6 +1,8 @@
 package com.cashline.android
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
@@ -14,9 +16,8 @@ import java.util.concurrent.TimeUnit
 
 class CashLineApi(context: Context) {
     private val prefs = context.getSharedPreferences("cashline_session", Context.MODE_PRIVATE)
-    private val cookieJar = SessionCookieJar(prefs)
     private val client = OkHttpClient.Builder()
-        .cookieJar(cookieJar)
+        .cookieJar(SessionCookieJar(prefs))
         .connectTimeout(25, TimeUnit.SECONDS)
         .readTimeout(35, TimeUnit.SECONDS)
         .build()
@@ -38,54 +39,6 @@ class CashLineApi(context: Context) {
         }
     }
 
-    fun me(): User {
-        val o = request("/api/me")
-        return User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"), o.optString("bio"), o.optString("status"))
-    }
-
-    fun login(username: String, password: String): User {
-        val o = request("/api/login", "POST", JSONObject().put("username", username).put("password", password))
-        if (o.optBoolean("requires2FA")) throw IllegalStateException("Для этого аккаунта требуется 2FA. Подключение подтверждения будет добавлено следующим этапом.")
-        return User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
-    }
-
-    fun register(username: String, password: String): User {
-        val o = request("/api/register", "POST", JSONObject().put("username", username).put("password", password))
-        return User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
-    }
-
-    fun logout() { request("/api/logout", "POST") }
-
-    fun contacts(): List<Contact> {
-        val arr = requestArray("/api/contacts")
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            Contact(o.optInt("id"), o.optString("username"), o.optString("status"), o.optInt("unread"))
-        }
-    }
-
-    fun messages(contactId: Int): List<ChatMessage> {
-        val arr = requestArray("/api/messages/$contactId")
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            ChatMessage(o.optInt("id"), o.optInt("sender_id"), o.optString("message"), o.optString("created_at"))
-        }
-    }
-
-    fun sendMessage(contactId: Int, text: String): ChatMessage {
-        val o = request("/api/messages/$contactId", "POST", JSONObject().put("receiverId", contactId).put("message", text))
-        return ChatMessage(o.optInt("id"), o.optInt("sender_id"), o.optString("message"), o.optString("created_at"))
-    }
-
-    fun addContact(username: String) {
-        request("/api/contacts/add", "POST", JSONObject().put("contactUsername", username))
-    }
-
-    fun support(message: String): String {
-        val body = JSONObject().put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", message)))
-        return request("/api/support/chat", "POST", body).optString("answer")
-    }
-
     private fun requestArray(path: String): JSONArray {
         val req = Request.Builder().url(base + path).header("Accept", "application/json").build()
         client.newCall(req).execute().use { response ->
@@ -97,6 +50,55 @@ class CashLineApi(context: Context) {
             return JSONArray(text)
         }
     }
+
+    suspend fun me(): User = withContext(Dispatchers.IO) {
+        val o = request("/api/me")
+        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"), o.optString("bio"), o.optString("status"))
+    }
+
+    suspend fun login(username: String, password: String): User = withContext(Dispatchers.IO) {
+        val o = request("/api/login", "POST", JSONObject().put("username", username).put("password", password))
+        if (o.optBoolean("requires2FA")) throw IllegalStateException("Для этого аккаунта требуется 2FA. Подключение подтверждения будет добавлено следующим этапом.")
+        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
+    }
+
+    suspend fun register(username: String, password: String): User = withContext(Dispatchers.IO) {
+        val o = request("/api/register", "POST", JSONObject().put("username", username).put("password", password))
+        User(o.optInt("userId"), o.optString("username"), o.optString("dedsecId"))
+    }
+
+    suspend fun logout() = withContext(Dispatchers.IO) { request("/api/logout", "POST"); Unit }
+
+    suspend fun contacts(): List<Contact> = withContext(Dispatchers.IO) {
+        val arr = requestArray("/api/contacts")
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Contact(o.optInt("id"), o.optString("username"), o.optString("status"), o.optInt("unread"))
+        }
+    }
+
+    suspend fun messages(contactId: Int): List<ChatMessage> = withContext(Dispatchers.IO) {
+        val arr = requestArray("/api/messages/$contactId")
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            ChatMessage(o.optInt("id"), o.optInt("sender_id"), o.optString("message"), o.optString("created_at"))
+        }
+    }
+
+    suspend fun sendMessage(contactId: Int, text: String): ChatMessage = withContext(Dispatchers.IO) {
+        // Server contract: POST /api/messages with receiverId in JSON body.
+        val o = request("/api/messages", "POST", JSONObject().put("receiverId", contactId).put("message", text))
+        ChatMessage(o.optInt("id"), o.optInt("sender_id"), o.optString("message"), o.optString("created_at"))
+    }
+
+    suspend fun addContact(username: String) = withContext(Dispatchers.IO) {
+        request("/api/contacts/add", "POST", JSONObject().put("contactUsername", username)); Unit
+    }
+
+    suspend fun support(message: String): String = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", message)))
+        request("/api/support/chat", "POST", body).optString("answer")
+    }
 }
 
 private class SessionCookieJar(private val prefs: android.content.SharedPreferences) : CookieJar {
@@ -105,7 +107,8 @@ private class SessionCookieJar(private val prefs: android.content.SharedPreferen
         if (raw.isNullOrBlank()) emptyList() else try {
             val obj = JSONObject(raw)
             listOf(Cookie.Builder().name(obj.getString("name")).value(obj.getString("value"))
-                .domain(obj.getString("domain")).path("/").expiresAt(obj.optLong("expires", System.currentTimeMillis() + 30L * 24 * 3600 * 1000)).build())
+                .domain(obj.getString("domain")).path("/")
+                .expiresAt(obj.optLong("expires", System.currentTimeMillis() + 30L * 24 * 3600 * 1000)).build())
         } catch (_: Exception) { emptyList() }
     }
 
