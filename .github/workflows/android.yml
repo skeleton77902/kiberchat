@@ -11,45 +11,32 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Install Capacitor
+      - name: Install dependencies
         working-directory: app
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
-      - name: Create Android project
-        working-directory: app
-        run: npx cap add android
-
-      - name: Add permissions (microphone, notifications)
-        working-directory: app
-        run: node scripts/patch-android.js
-
-      - name: Generate icons and splash screen (optional)
-        working-directory: app
-        continue-on-error: true
-        run: >
-          npx --yes @capacitor/assets generate --android
-          --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
-          --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
-
-      - name: Sync web assets and config
+      - name: Sync Capacitor
         working-directory: app
         run: npx cap sync android
 
-      - name: Accept Android SDK licenses
-        continue-on-error: true
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+      - name: Add Android permissions
+        working-directory: app
+        run: node scripts/patch-android.js
 
       - name: Build debug APK
         working-directory: app/android
@@ -59,6 +46,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kiberchat-apk
+          name: cash-line-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

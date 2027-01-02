@@ -4,10 +4,10 @@
 (function () {
   'use strict';
   var SPLASH_SRC = '/splash.png?v=1';   // заменил картинку — поменяй v=1 на v=2, чтобы телефон не держал старую
-  var FADE_IN_MS = 600;                 // появление картинки
-  var FLASH_DELAY_MS = 800;             // через сколько после появления «вспыхивает искра»
-  var HOLD_MS = 2000;                   // сколько держим картинку на экране
-  var FADE_OUT_MS = 700;                // плавное исчезновение
+  var FADE_IN_MS = 450;                 // появление логотипа
+  var FLASH_DELAY_MS = 0;               // без яркой вспышки
+  var HOLD_MS = 1900;                   // время заставки
+  var FADE_OUT_MS = 650;                // плавное исчезновение
   var MAX_WAIT_MS = 7000;               // если картинка не загрузилась — не блокируем приложение
 
   var force = /(?:^|[?&])splash=1(?:&|$)/.test(location.search);
@@ -29,11 +29,11 @@
     '#kcSplash img{width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity ' + FADE_IN_MS + 'ms ease;-webkit-user-drag:none;user-select:none}' +
     '#kcSplash img.kc-in{opacity:1;animation:kcZoom 3.4s ease-out forwards}' +
     '@keyframes kcZoom{from{transform:scale(1)}to{transform:scale(1.045)}}' +
-    '#kcSplash .kc-glow{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;opacity:0;mix-blend-mode:screen;' +
-      'background:radial-gradient(circle at 50% 46%,rgba(255,205,80,.95) 0,rgba(255,170,30,.5) 30%,rgba(0,0,0,0) 72%)}' +
-    '#kcSplash.kc-flash .kc-glow{animation:kcFlash 1.2s ease-out forwards}' +
-    '@keyframes kcFlash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}' +
-    '@media (prefers-reduced-motion:reduce){#kcSplash img.kc-in{animation:none}#kcSplash .kc-glow{display:none}}';
+    '#kcSplash .kc-glow{position:absolute;inset:0;pointer-events:none;opacity:.16;background:radial-gradient(ellipse at 50% 48%,rgba(25,105,75,.28),transparent 68%)}' +
+    '.kc-cash{position:absolute;top:-18vh;left:var(--x);width:clamp(58px,15vw,104px);height:clamp(27px,7vw,48px);border:1px solid rgba(157,190,157,.48);border-radius:5px;background:linear-gradient(135deg,#a8b79b,#536f55 48%,#b5c3a5);box-shadow:0 5px 18px rgba(0,0,0,.35);color:#17291e;display:flex;align-items:center;justify-content:center;font:700 clamp(12px,3vw,20px) Georgia,serif;opacity:0;animation:kcCashFall var(--duration) linear var(--delay) forwards;pointer-events:none}' +
+    '.kc-cash:before,.kc-cash:after{content:"";position:absolute;inset:4px;border:1px solid rgba(20,48,30,.35);border-radius:3px}.kc-cash:after{inset:8px 36%;border-radius:50%}' +
+    '@keyframes kcCashFall{0%{transform:translate3d(0,-8vh,0) rotate(var(--tilt));opacity:0}8%{opacity:.78}88%{opacity:.7}100%{transform:translate3d(var(--drift),125vh,0) rotate(calc(var(--tilt) + 250deg));opacity:0}}' +
+    '@media (prefers-reduced-motion:reduce){#kcSplash img.kc-in{animation:none}.kc-cash{display:none}}';
 
   var style = document.createElement('style');
   style.textContent = css;
@@ -46,6 +46,18 @@
   var glow = document.createElement('div');
   glow.className = 'kc-glow';
   root.appendChild(img);
+  // Десять спокойных стилизованных купюр падают на фоне, не перекрывая логотип.
+  for (var i = 0; i < 10; i++) {
+    var bill = document.createElement('div');
+    bill.className = 'kc-cash';
+    bill.textContent = '$100';
+    bill.style.setProperty('--x', (4 + ((i * 37) % 91)) + 'vw');
+    bill.style.setProperty('--delay', (i * 115) + 'ms');
+    bill.style.setProperty('--duration', (2500 + (i % 4) * 420) + 'ms');
+    bill.style.setProperty('--tilt', ((i % 2 ? 1 : -1) * (12 + i * 3)) + 'deg');
+    bill.style.setProperty('--drift', ((i % 2 ? 1 : -1) * (25 + (i % 3) * 18)) + 'px');
+    root.appendChild(bill);
+  }
   root.appendChild(glow);
   document.documentElement.appendChild(style);
   document.documentElement.appendChild(root);

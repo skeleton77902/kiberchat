@@ -314,6 +314,14 @@ function initSocket() {
         } catch (_) {}
     });
     socket.on('contact_added', () => typeof loadContactsFromServer === 'function' && loadContactsFromServer());
+    socket.on('contact_removed', () => typeof loadContactsFromServer === 'function' && loadContactsFromServer());
+    socket.on('chat_cleared', data => {
+        const id = Number(data?.userId);
+        if (id && typeof dmState !== 'undefined') {
+            dmState[id] = { msgs: [], loaded: true };
+            if (typeof currentContactIdSync === 'function' && currentContactIdSync() === id) renderMessages();
+        }
+    });
     socket.on('new_message', data => typeof handleSocketMessage === 'function' && handleSocketMessage(data));
 }
 

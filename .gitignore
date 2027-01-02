@@ -1,0 +1,7 @@
+**/google-services.json
+**/local.properties
+**/.gradle/
+**/build/
+.DS_Store
+**/.idea/
+app/node_modules/

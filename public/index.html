@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KiberChat">
+<meta name="apple-mobile-web-app-title" content="Cash-Line">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#06070b">
+<meta name="theme-color" content="#080D0A">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<title>KiberChat — Private Network</title>
+<title>Cash-Line — Private Messenger</title>
 <meta name="description" content="Приватный мессенджер с собственной визуальной системой">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -28,8 +28,8 @@
 <!-- AUTH -->
 <div class="auth-screen" id="authScreen">
     <div class="auth-card">
-        <div class="auth-logo">KIBERCHAT</div>
-        <div class="auth-sub">PRIVATE NETWORK // SECURE CHANNEL</div>
+        <div class="auth-logo">CASH-LINE</div>
+        <div class="auth-sub">PRIVATE MESSAGING // CASH-LINE</div>
 
         <!-- Welcome -->
         <div class="auth-step active" id="step-welcome">
@@ -44,7 +44,7 @@
             <div class="info-box">
                 <i class="fas fa-atom"></i>
                 <div>
-                    <strong>Добро пожаловать в KiberChat!</strong><br>
+                    <strong>Добро пожаловать в Cash-Line!</strong><br>
                     Пароли защищены, 2FA и серверные сессии.
                 </div>
             </div>
@@ -286,7 +286,7 @@
     <div class="mobile-backdrop" id="mobileBackdrop" onclick="closeMobileSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sb-header">
-            <div class="sb-logo">KIBERCHAT</div>
+            <div class="sb-logo">CASH-LINE</div>
             <button class="input-btn" onclick="logout()" title="Выйти">
                 <i class="fas fa-sign-out-alt"></i>
             </button>
@@ -327,6 +327,10 @@
                 <button class="call-icon-btn" id="callBtn" onclick="startCall()" style="display:none;">
                     <i class="fas fa-phone"></i>
                 </button>
+                <div class="chat-actions" id="chatActions" style="display:none;">
+                    <button class="chat-action-btn" onclick="clearCurrentChat()" title="Очистить переписку" aria-label="Очистить переписку"><i class="fas fa-broom"></i></button>
+                    <button class="chat-action-btn danger" onclick="deleteCurrentChat()" title="Удалить чат" aria-label="Удалить чат"><i class="fas fa-trash"></i></button>
+                </div>
             </div>
             <div class="tabs">
                 <button class="tab active" onclick="switchView('chat', this)">
@@ -337,6 +341,9 @@
                 </button>
                 <button class="tab" onclick="switchView('feedback', this)">
                     <i class="fas fa-bug"></i> Фидбек
+                </button>
+                <button class="tab" onclick="switchView('support', this)">
+                    <i class="fas fa-headset"></i> AI Support
                 </button>
             </div>
         </div>
@@ -374,7 +381,7 @@
             <!-- Playtests -->
             <div class="view" id="view-playtests">
                 <div class="section">
-                    <div class="section-title">🧪 Эксперименты KiberChat</div>
+                    <div class="section-title">🧪 Эксперименты Cash-Line</div>
                     <div class="section-sub">Загружай билды, собирай метрики</div>
 
                     <div class="stats-grid">
@@ -405,6 +412,30 @@
 
                     <div class="build-list" id="buildsList"></div>
                 </div>
+            </div>
+
+            <!-- AI Support -->
+            <div class="view" id="view-support">
+                <section class="support-panel">
+                    <div class="support-heading">
+                        <div class="support-mark"><i class="fas fa-headset"></i></div>
+                        <div>
+                            <div class="support-title">AI Support</div>
+                            <div class="support-subtitle">Виртуальный помощник Cash-Line</div>
+                        </div>
+                    </div>
+                    <div class="support-welcome">
+                        Привет! Я помогу разобраться с Cash-Line. Спроси о входе, настройках, сообщениях или если что-то работает не так.
+                    </div>
+                    <div class="support-messages" id="supportMessages" aria-live="polite">
+                        <div class="support-hint">Подсказка: опиши, что произошло и что ты уже пробовал. Не отправляй пароли и коды безопасности.</div>
+                    </div>
+                    <div class="support-composer">
+                        <textarea id="supportInput" rows="2" maxlength="2500" placeholder="Напиши вопрос службе поддержки..." onkeydown="handleSupportKey(event)"></textarea>
+                        <button class="support-send" id="supportSend" onclick="sendSupportMessage()" aria-label="Отправить вопрос"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                    <div class="support-footnote">Ответы создаёт нейросеть. Не отправляй пароли, коды 2FA или личные данные.</div>
+                </section>
             </div>
 
             <!-- Feedback -->
@@ -589,6 +620,7 @@
 <script src="/app.js"></script>
 <script src="/friends.js"></script>
 <script src="/profile.js"></script>
+<script src="/support.js"></script>
 <script src="/playtest.js"></script>
 <script src="/calls.js"></script>
 

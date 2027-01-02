@@ -291,6 +291,76 @@ app.post('/api/logout', auth, (req, res) => {
 });
 app.get('/api/me', auth, (req, res) => res.json({ userId: req.user.id, username: req.user.username, dedsecId: req.user.dedsec_id, avatarColor: req.user.avatar_color, eternalStatus: req.user.eternal_status, status: req.user.status, bio: req.user.bio, has2FA: !!req.user.two_factor_enabled }));
 
+/* ---------------------------------------------------------------- AI Support
+   История диалога передаётся только на время запроса и не сохраняется в базе.
+   GROQ_API_KEY задаётся в переменных окружения сервера.
+*/
+app.post('/api/support/chat', auth, async (req, res) => {
+  if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: 'AI Support пока не настроен. Добавь GROQ_API_KEY в переменные сервера.' });
+  if (!rateLimit(`ai-support:${req.user.id}`, 8, 5 * 60 * 1000)) {
+    return res.status(429).json({ error: 'Слишком много сообщений. Подожди несколько минут.' });
+  }
+
+  const rawMessages = Array.isArray(req.body.messages) ? req.body.messages : [];
+  const messages = rawMessages.slice(-8).map(item => ({
+    role: item && item.role === 'assistant' ? 'assistant' : 'user',
+    content: String(item && item.content || '').trim().slice(0, 2500)
+  })).filter(item => item.content);
+  if (!messages.length || messages[messages.length - 1].role !== 'user') {
+    return res.status(400).json({ error: 'Напиши вопрос для AI Support.' });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    let apiResponse;
+    try {
+      apiResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+          messages: [
+            {
+              role: 'system',
+              content: [
+                'Ты — виртуальный помощник службы поддержки Cash-Line, приватного мессенджера.',
+                'Отвечай на русском языке, дружелюбно, спокойно и простыми пошаговыми инструкциями.',
+                'Помогай с регистрацией, входом, профилем, контактами, сообщениями, звонками, настройками и устранением типичных проблем.',
+                'Не выдумывай функции или точные действия, которых не знаешь. Если не уверен, честно скажи об этом.',
+                'Ты не являешься человеком и не имеешь доступа к аккаунтам, паролям, перепискам, серверу или оплатам.',
+                'Никогда не проси пароль, код 2FA, резервный код, токен или API-ключ. Не проси отправлять личную переписку.',
+                'Если вопрос требует доступа к аккаунту или вмешательства разработчика, объясни, что нужен человек из команды поддержки.',
+                'Не утверждай, что сам изменил настройки или исправил проблему.'
+              ].join(' ')
+            },
+            ...messages
+          ]
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    const data = await apiResponse.json().catch(() => ({}));
+    if (!apiResponse.ok) {
+      console.error('AI Support API error:', apiResponse.status, data.error?.code || data.error?.type || 'unknown');
+      return res.status(502).json({ error: 'Нейросеть временно недоступна. Попробуй ещё раз позже.' });
+    }
+    const answer = data.choices?.[0]?.message?.content?.trim() || '';
+    if (!answer) return res.status(502).json({ error: 'Не удалось получить ответ. Попробуй ещё раз.' });
+    res.json({ answer });
+  } catch (err) {
+    console.error('AI Support request failed:', err.name || 'Error');
+    res.status(502).json({ error: 'Не удалось связаться с AI Support. Проверь соединение и попробуй снова.' });
+  }
+});
+
+
 // ---------------------------------------------------------------- contacts & messages
 app.get('/api/contacts', auth, (req, res) => {
   const contacts = dbAll(`SELECT u.id,u.username,u.dedsec_id,u.avatar_color,u.status,u.eternal_status,u.bio,u.last_seen,
@@ -304,10 +374,33 @@ app.post('/api/contacts/add', auth, (req, res) => {
   const contact = dbGet('SELECT id,username,avatar_color,eternal_status FROM users WHERE lower(username)=lower(?) OR upper(dedsec_id)=upper(?)', [value, value]);
   if (!contact) return res.status(404).json({ error: 'User not found' });
   if (contact.id === req.user.id) return res.status(400).json({ error: 'Cannot add yourself' });
-  if (dbGet('SELECT id FROM contacts WHERE user_id=? AND contact_id=?', [req.user.id, contact.id])) return res.status(409).json({ error: 'Already in contacts' });
-  dbRun('INSERT OR IGNORE INTO contacts(user_id,contact_id) VALUES(?,?),(?,?)', [req.user.id, contact.id, contact.id, req.user.id]);
-  io.to(`user_${contact.id}`).emit('contact_added');
-  res.status(201).json(contact);
+  const alreadyAdded = isContact(req.user.id, contact.id);
+  if (!alreadyAdded) {
+    dbRun('INSERT OR IGNORE INTO contacts(user_id,contact_id) VALUES(?,?),(?,?)', [req.user.id, contact.id, contact.id, req.user.id]);
+    io.to(`user_${contact.id}`).emit('contact_added');
+  }
+  // Повторное добавление одного человека идемпотентно: второй контакт/чат не создаётся.
+  res.status(alreadyAdded ? 200 : 201).json(contact);
+});
+
+// Очистить историю личного чата с обеих сторон, сохранив контакт.
+app.delete('/api/messages/:contactId', auth, (req, res) => {
+  const contactId = Number(req.params.contactId);
+  if (!Number.isInteger(contactId) || contactId <= 0 || !isContact(req.user.id, contactId)) return res.status(403).json({ error: 'Нет доступа к этому чату' });
+  dbRun('DELETE FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  io.to(`user_${contactId}`).emit('chat_cleared', { userId: req.user.id });
+  io.to(`user_${req.user.id}`).emit('chat_cleared', { userId: contactId });
+  res.json({ success: true });
+});
+
+// Удалить чат полностью: очистить сообщения и удалить взаимную связь из контактов.
+app.delete('/api/contacts/:contactId', auth, (req, res) => {
+  const contactId = Number(req.params.contactId);
+  if (!Number.isInteger(contactId) || contactId <= 0 || !isContact(req.user.id, contactId)) return res.status(403).json({ error: 'Нет доступа к этому чату' });
+  dbRun('DELETE FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  dbRun('DELETE FROM contacts WHERE (user_id=? AND contact_id=?) OR (user_id=? AND contact_id=?)', [req.user.id, contactId, contactId, req.user.id]);
+  io.to(`user_${contactId}`).emit('contact_removed', { userId: req.user.id });
+  res.json({ success: true });
 });
 
 function isContact(a, b) { return !!dbGet('SELECT id FROM contacts WHERE user_id=? AND contact_id=?', [a, b]); }

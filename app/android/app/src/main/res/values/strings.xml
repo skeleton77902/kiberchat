@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cash-Line</string>
+    <string name="title_activity_main">Cash-Line</string>
+    <string name="package_name">com.kiberchat.app</string>
+    <string name="custom_url_scheme">com.kiberchat.app</string>
+</resources>

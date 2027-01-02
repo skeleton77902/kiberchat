@@ -74,6 +74,7 @@ class SIO {
   const A = alice.json.userId, B = bob.json.userId, C = carol.json.userId;
   assert.strictEqual((await api('POST', '/api/contacts/add', { contactUsername: 'bob' }, alice.cookie)).status, 201);
   assert.strictEqual((await api('POST', '/api/contacts/add', { contactUsername: 'carol' }, alice.cookie)).status, 201);
+  assert.strictEqual((await api('POST', '/api/contacts/add', { contactUsername: 'bob' }, alice.cookie)).status, 200); ok('adding the same contact again is idempotent');
   const bobContacts = (await api('GET', '/api/contacts', null, bob.cookie)).json;
   assert.ok(bobContacts.some(c => c.username === 'alice_one')); ok('contacts are mutual');
   assert.strictEqual((await api('GET', '/api/nope', null, alice.cookie)).status, 404); ok('unknown /api path is JSON 404');
@@ -105,6 +106,11 @@ class SIO {
   const sticker = await api('POST', '/api/messages', { receiverId: A, message: '🧪', type: 'sticker' }, bob.cookie);
   assert.strictEqual(sticker.json.type, 'sticker');
   assert.strictEqual((await api('POST', `/api/messages/${B}/read`, null, alice.cookie)).status, 200); ok('sticker type + explicit read endpoint');
+  const cleared = await api('DELETE', `/api/messages/${B}`, null, alice.cookie);
+  assert.strictEqual(cleared.status, 200);
+  assert.deepStrictEqual((await api('GET', `/api/messages/${B}`, null, alice.cookie)).json, []);
+  assert.ok((await api('GET', '/api/contacts', null, alice.cookie)).json.some(c => c.username === 'bob'));
+  ok('clear chat removes message history but keeps contact');
 
   console.log('== presence');
   await sa.expect('user_status_change', () => true, 100).catch(() => {}); // may have happened before
