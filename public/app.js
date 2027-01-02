@@ -794,3 +794,27 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 window.addEventListener('online', () => { if (socket && !socket.connected && !socket.active) socket.connect(); });
+
+
+// Mobile navigation actions — reuse existing application flows.
+function mobileNavChats(button) {
+    document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
+    if(button) button.classList.add('active');
+    const chatTab=document.querySelector('.tabs .tab');
+    if(chatTab) switchView('chat',chatTab);
+    toggleMobileSidebar();
+}
+function mobileNavCalls() {
+    if(typeof currentChannel==='string' && currentChannel.startsWith('dm_')) startCall();
+    else { toast('Открой личный чат, чтобы начать звонок'); toggleMobileSidebar(); }
+}
+function mobileNavContacts() {
+    document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
+    const buttons=document.querySelectorAll('.mobile-bottom-nav button'); if(buttons[3]) buttons[3].classList.add('active');
+    openAddFriend();
+}
+function mobileNavSettings() {
+    document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
+    const buttons=document.querySelectorAll('.mobile-bottom-nav button'); if(buttons[4]) buttons[4].classList.add('active');
+    openMyProfile();
+}
