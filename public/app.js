@@ -897,12 +897,23 @@ function renderMobileChatList() {
         } else add(ch,'channel','#'+ch,false,'#123A2B',null);
     });
     entries.sort((a,b)=>b.lastTime-a.lastTime);
+    // В текущей серверной модели есть личные диалоги и каналы; групповые чаты пока не поддерживаются.
+    const counts={all:entries.length,personal:entries.filter(e=>e.type==='personal').length,groups:0,channels:entries.filter(e=>e.type==='channel').length};
+    document.querySelectorAll('.mobile-chat-filters button').forEach(button=>{
+        const filter=(button.getAttribute('onclick')||'').match(/setMobileChatFilter\('([^']+)'/);
+        if(!filter) return;
+        const label={all:'Все',personal:'Личные',groups:'Группы',channels:'Каналы'}[filter[1]];
+        button.textContent=label+' '+(counts[filter[1]]||0);
+    });
     const filtered=entries.filter(e=>{
         const matches=e.name.toLowerCase().includes(search)||e.preview.toLowerCase().includes(search);
-        const category=mobileChatFilter==='all'||(mobileChatFilter==='personal'&&e.type==='personal')||(mobileChatFilter==='channels'&&e.type==='channel')||(mobileChatFilter==='groups'&&e.type==='channel');
+        const category=mobileChatFilter==='all'||(mobileChatFilter==='personal'&&e.type==='personal')||(mobileChatFilter==='channels'&&e.type==='channel');
         return matches&&category;
     });
-    if(!filtered.length){list.innerHTML='<div class="mobile-chat-empty">Ничего не найдено</div>';return;}
+    if(!filtered.length){
+        list.innerHTML='<div class="mobile-chat-empty">'+(mobileChatFilter==='groups'?'Групповые чаты пока не поддерживаются.':'Ничего не найдено')+'</div>';
+        return;
+    }
     list.innerHTML=filtered.map(e=>{
         const crown=e.type==='personal'&&isFounder(e.name)?'<span style="color:#D9B65D;margin-left:4px">♛</span>':'';
         const icon=e.type==='channel'?'<i class="fas fa-hashtag"></i>':escapeHtml(e.name.slice(0,1).toUpperCase());
