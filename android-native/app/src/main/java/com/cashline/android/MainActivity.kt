@@ -106,7 +106,7 @@ private fun CashLineApp(api: CashLineApi, appContext: Context) {
         Surface(Modifier.fillMaxSize(), color = Ink) {
             when {
                 loading && me == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Emerald) }
-                me == null -> LoginScreen(api, onLogin = { user -> me = user; refreshContacts() }, onError = { error = it }, error = error)
+                me == null -> LoginScreen(api, onLogin = { user -> me = user; scope.launch { refreshContacts() } }, onError = { error = it }, error = error)
                 screen == "chat" && selected != null -> ChatScreen(
                     contact = selected!!, me = me!!, messages = messages, draft = draft,
                     onDraft = { draft = it }, onBack = { screen = "chats" },
