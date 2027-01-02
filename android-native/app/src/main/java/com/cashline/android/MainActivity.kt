@@ -207,7 +207,7 @@ private fun LoginScreen(api: CashLineApi, onLogin: (User) -> Unit, onError: (Str
                 } catch (e: Exception) { onError(e.message ?: "Ошибка входа") }
                 busy = false
             }
-        }, enabled = !busy && username.isNotBlank() && (needs2fa && !registering ? twoFactorCode.length == 6 : password.isNotBlank()), modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Ink)) {
+        }, enabled = !busy && username.isNotBlank() && (if (needs2fa && !registering) twoFactorCode.length == 6 else password.isNotBlank()), modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Ink)) {
             if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Ink) else Text(if (registering) "Зарегистрироваться" else if (needs2fa) "Подтвердить код" else "Войти", fontWeight = FontWeight.Bold)
         }
         TextButton(onClick = { registering = !registering; needs2fa = false; twoFactorCode = "" }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
