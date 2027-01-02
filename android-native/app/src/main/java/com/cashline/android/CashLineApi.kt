@@ -14,6 +14,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+data class User(val id: Int, val username: String, val dedsecId: String, val bio: String = "", val status: String = "offline")
+data class Contact(val id: Int, val username: String, val status: String, val unread: Int)
+data class ChatMessage(val id: Int, val senderId: Int, val text: String, val time: String)
+
 class CashLineApi(context: Context) {
     private val prefs = context.getSharedPreferences("cashline_session", Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder().cookieJar(SessionCookieJar(prefs))
@@ -114,7 +118,7 @@ private class SessionCookieJar(private val prefs: android.content.SharedPreferen
 
     @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         val session = cookies.firstOrNull { it.name == "dedsec_session" } ?: return
-        if (session.hasExpired() || session.value.isBlank()) {
+        if (session.expiresAt <= System.currentTimeMillis() || session.value.isBlank()) {
             this.cookies = emptyList()
             prefs.edit().remove("cookie").apply()
             return
@@ -125,5 +129,5 @@ private class SessionCookieJar(private val prefs: android.content.SharedPreferen
             .put("domain", session.domain).put("expires", session.expiresAt).toString()).apply()
     }
 
-    @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.filter { !it.hasExpired() && it.matches(url) }
+    @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.filter { it.expiresAt > System.currentTimeMillis() && it.matches(url) }
 }
