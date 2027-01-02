@@ -4281,3 +4281,34 @@ input:focus,textarea:focus,.modal-input:focus{border-color:rgba(0,214,143,.58)!i
  .chat-input{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
  .mobile-profile-screen{padding-left:17px;padding-right:17px}
 }
+
+
+/* Authentication, dialogs and remaining surfaces — same emerald identity */
+.auth-screen{background:
+ radial-gradient(ellipse at 50% 12%,rgba(0,214,143,.095),transparent 38%),
+ repeating-linear-gradient(145deg,transparent 0 70px,rgba(0,214,143,.012) 71px 72px),#070C09}
+.auth-card{background:linear-gradient(155deg,rgba(17,30,21,.98),rgba(9,16,11,.99));border:1px solid rgba(0,214,143,.2);border-radius:26px;box-shadow:0 24px 80px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.025)}
+.auth-logo{color:#F4F8F5;letter-spacing:2px;font-weight:850}
+.auth-sub{color:#7F9286;letter-spacing:1.1px}
+.step-number{background:rgba(0,214,143,.12);border:1px solid rgba(0,214,143,.25);color:#00D68F}
+.step-title{color:#F1F6F2}
+.step-desc{color:#8D9A91}
+.link{color:#00D68F}
+.btn-secondary{background:#101B14;border:1px solid rgba(0,214,143,.2);color:#E5EEE8}
+.auth-card .input,.auth-card input{width:100%}
+.otp-inputs input{border-color:rgba(0,214,143,.25)!important}
+.support-panel{background:linear-gradient(155deg,#111D15,#0B130E);border:1px solid var(--border);border-radius:20px}
+.support-heading{border-bottom:1px solid rgba(0,214,143,.13)}
+.support-mark{background:rgba(0,214,143,.1);color:#00D68F;border:1px solid rgba(0,214,143,.18);border-radius:14px}
+.support-title{color:#F1F6F2}
+.support-subtitle{color:#829188}
+.support-message,.support-bubble{border-radius:16px}
+.playtest-card,.build-item,.feedback-item{border-color:rgba(0,214,143,.14);background:linear-gradient(145deg,#111D15,#0D1711);border-radius:16px}
+.badge-founder,.founder-crown{color:var(--gold)}
+@media(max-width:768px){
+ .auth-screen{padding:20px 15px}
+ .auth-card{width:min(100%,440px);padding:25px 20px;border-radius:22px}
+ .mobile-bottom-nav button{min-width:0}
+ .mobile-bottom-nav button span{font-size:10px;font-weight:600;letter-spacing:.1px}
+ .mobile-bottom-nav .nav-crown{width:44px;height:44px;min-width:44px;border-radius:50%}
+}
