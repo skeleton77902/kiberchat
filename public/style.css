@@ -4167,3 +4167,35 @@ body{background-image:radial-gradient(ellipse at 12% 8%,rgba(0,214,143,.075),tra
  #view-chat .chat-input-wrap{min-height:48px;border-radius:18px;padding:6px 7px 6px 12px}
  #view-chat .chat-input-wrap textarea{min-height:30px;max-height:120px}
 }
+
+
+/* Cash-Line profile screen */
+.mobile-profile-screen{width:100%;max-width:680px;min-height:100%;margin:0 auto;padding:0 16px 26px;color:#F4F7F5}
+.mobile-profile-head{height:60px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;border-bottom:1px solid rgba(0,214,143,.13)}
+.mobile-profile-head strong{font-size:16px;font-weight:700}
+.mobile-profile-back,.mobile-profile-gear{width:38px;height:38px;border:1px solid rgba(0,214,143,.18);border-radius:13px;background:#0D1711;color:#00D68F}
+.mobile-profile-gear{color:#D9B65D;justify-self:end}
+.mobile-profile-hero{display:flex;flex-direction:column;align-items:center;padding:27px 0 24px}
+.mobile-profile-avatar{position:relative;width:112px;height:112px;display:grid;place-items:center;border:3px solid #00D68F;border-radius:50%;padding:7px;box-shadow:0 0 0 6px rgba(0,214,143,.07),0 8px 32px rgba(0,214,143,.11)}
+.mobile-profile-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.mobile-profile-camera{position:absolute;right:-2px;bottom:2px;width:31px;height:31px;display:grid;place-items:center;border:2px solid #070C09;border-radius:50%;background:#00D68F;color:#03130C;font-size:12px}
+.mobile-profile-hero h2{margin:15px 0 5px;font-size:21px;font-weight:750}
+.mobile-profile-verified{color:#00D68F;font-size:12px;font-weight:650}
+.mobile-profile-about,.mobile-profile-settings{margin:0 0 13px;padding:15px;border:1px solid rgba(0,214,143,.15);border-radius:17px;background:rgba(13,21,16,.82)}
+.mobile-profile-about span{display:block;color:#87968D;font-size:11px;margin-bottom:8px}
+.mobile-profile-about p{margin:0;color:#F0F5F1;font-size:14px;line-height:1.45}
+.mobile-profile-row{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.045);color:#EAF0EC;font-size:13px}
+.mobile-profile-row:last-child{border-bottom:0}
+.mobile-profile-row span{display:flex;align-items:center;gap:11px}
+.mobile-profile-row span i{width:18px;text-align:center;color:#00D68F}
+.mobile-profile-row small{color:#829188;font-size:11px;text-align:right}
+.mobile-profile-secondary button{width:100%;padding:0;background:transparent;text-align:left;font:inherit}
+.mobile-profile-secondary button>i{color:#718078;font-size:11px}
+.mobile-profile-logout{width:100%;height:49px;margin-top:8px;border:1px solid rgba(0,214,143,.38);border-radius:15px;background:rgba(0,214,143,.045);color:#00D68F;font-size:14px;font-weight:700}
+@media(max-width:768px){
+ body.mobile-profile-open .topbar{display:none}
+ body.mobile-profile-open .mobile-bottom-nav button.active{color:#00D68F}
+ #view-profile.view.active{display:block;overflow-y:auto;background:
+  radial-gradient(ellipse at 50% 0%,rgba(0,214,143,.055),transparent 40%),#070C09}
+ #view-profile .mobile-profile-screen{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
