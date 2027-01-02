@@ -848,24 +848,27 @@ function renderMobileChatList() {
     const channels=DB.get('channels',['general']);
     const entries=[];
     const seen=new Set();
-    const add=(channel,type,name,online,color)=>{
+    const add=(channel,type,name,online,color,contactId)=>{
         if(seen.has(channel)) return;
         seen.add(channel);
-        const msgs=messages[channel]||[];
+        // Личные переписки хранятся в серверном кеше dmState, а общие каналы — в DB.
+        const cachedDm=contactId&&typeof dmState!=='undefined'?dmState[Number(contactId)]?.msgs:null;
+        const msgs=type==='personal'?(cachedDm||messages[channel]||[]):(messages[channel]||[]);
         const last=msgs.length?msgs[msgs.length-1]:null;
         const preview=last?(last.type==='sticker'?'Стикер':last.type==='gif'?'GIF':String(last.text||'')):(type==='channel'?'Канал Cash-Line':'Начни общение');
         const time=last?.time?new Date(last.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
-        entries.push({channel,type,name,online:!!online,color:color||'#163322',preview,time,lastTime:last?.time||0,unread:type==='personal'&&typeof unreadForUsername==='function'?unreadForUsername(name):0});
+        const unread=type==='personal'&&contactId&&typeof unreadCounts!=='undefined'?(Number(unreadCounts[Number(contactId)])||0):0;
+        entries.push({channel,type,name,online:!!online,color:color||'#163322',preview,time,lastTime:last?.time||0,unread});
     };
     getFriends(currentUser.username).forEach(name=>{
         const channel=dmChannelName(currentUser.username,name),u=users[name]||{};
-        add(channel,'personal',name,isUserOnline(name),u.color);
+        add(channel,'personal',name,isUserOnline(name),u.color,u.id);
     });
     channels.forEach(ch=>{
         if(ch.startsWith('dm_')){
             const name=getDmPartner(ch)||ch.slice(3),u=users[name]||{};
-            add(ch,'personal',name,isUserOnline(name),u.color);
-        } else add(ch,'channel','#'+ch,false,'#123A2B');
+            add(ch,'personal',name,isUserOnline(name),u.color,u.id);
+        } else add(ch,'channel','#'+ch,false,'#123A2B',null);
     });
     entries.sort((a,b)=>b.lastTime-a.lastTime);
     const filtered=entries.filter(e=>{
