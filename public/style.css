@@ -4312,3 +4312,21 @@ input:focus,textarea:focus,.modal-input:focus{border-color:rgba(0,214,143,.58)!i
  .mobile-bottom-nav button span{font-size:10px;font-weight:600;letter-spacing:.1px}
  .mobile-bottom-nav .nav-crown{width:44px;height:44px;min-width:44px;border-radius:50%}
 }
+
+
+/* Message surfaces on every screen size */
+.msg-incoming .msg-body{background:linear-gradient(145deg,#141F18,#101912);border:1px solid rgba(255,255,255,.055);border-radius:16px 16px 16px 5px;padding:10px 13px}
+.msg-own{justify-content:flex-end}
+.msg-own .msg-body{background:linear-gradient(145deg,rgba(0,104,69,.34),rgba(0,65,43,.42));border:1px solid rgba(0,214,143,.23);border-radius:16px 16px 5px 16px;padding:10px 13px}
+.msg-own .msg-author{display:none}
+.msg-own .msg-header{justify-content:flex-end}
+.msg-own .msg-time{margin-left:0}
+.msg-incoming .msg-text,.msg-own .msg-text{color:#F0F6F2;line-height:1.48}
+.msg-incoming .msg-time,.msg-own .msg-time{color:#7F9286;font-size:10px}
+.msg-own .msg-state{color:#77DDB4}
+@media(min-width:769px){
+ .msg-incoming,.msg-own{max-width:min(78%,760px);margin:7px 0}
+ .msg-incoming{align-self:flex-start}
+ .msg-own{align-self:flex-end}
+ .chat-messages{display:flex;flex-direction:column;gap:4px;padding:22px}
+}
