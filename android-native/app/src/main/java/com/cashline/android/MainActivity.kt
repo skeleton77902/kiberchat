@@ -175,6 +175,8 @@ private fun LoginScreen(api: CashLineApi, onLogin: (User) -> Unit, onError: (Str
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var registering by remember { mutableStateOf(false) }
+    var needs2fa by remember { mutableStateOf(false) }
+    var twoFactorCode by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center) {
         BrandHeader()
@@ -183,19 +185,32 @@ private fun LoginScreen(api: CashLineApi, onLogin: (User) -> Unit, onError: (Str
         OutlinedTextField(username, { username = it }, label = { Text("Никнейм") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(password, { password = it }, label = { Text("Пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        if (needs2fa && !registering) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(twoFactorCode, { twoFactorCode = it.filter(Char::isDigit).take(6) }, label = { Text("Код 2FA") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        }
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(18.dp))
         Button(onClick = {
             scope.launch {
                 busy = true
-                try { onLogin(if (registering) api.register(username, password) else api.login(username, password)) }
-                catch (e: Exception) { onError(e.message ?: "Ошибка входа") }
+                try {
+                    val signedIn = when {
+                        registering -> api.register(username, password)
+                        needs2fa -> api.login2fa(username, twoFactorCode)
+                        else -> api.login(username, password)
+                    }
+                    onLogin(signedIn)
+                } catch (_: TwoFactorRequired) {
+                    needs2fa = true
+                    onError("Введи шестизначный код из приложения-аутентификатора.")
+                } catch (e: Exception) { onError(e.message ?: "Ошибка входа") }
                 busy = false
             }
-        }, enabled = !busy && username.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Ink)) {
-            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Ink) else Text(if (registering) "Зарегистрироваться" else "Войти", fontWeight = FontWeight.Bold)
+        }, enabled = !busy && username.isNotBlank() && (needs2fa && !registering ? twoFactorCode.length == 6 : password.isNotBlank()), modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Emerald, contentColor = Ink)) {
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Ink) else Text(if (registering) "Зарегистрироваться" else if (needs2fa) "Подтвердить код" else "Войти", fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = { registering = !registering }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = { registering = !registering; needs2fa = false; twoFactorCode = "" }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(if (registering) "Уже есть аккаунт? Войти" else "Нет аккаунта? Регистрация", color = Emerald)
         }
     }
