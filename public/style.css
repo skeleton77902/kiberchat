@@ -3013,3 +3013,253 @@ body {
     }
     .sidebar { border-right-color: rgba(120,151,131,.20); }
 }
+
+
+/* ============================================================
+   CHAT & CONTACTS — FOREST GLASS LAYER
+   Presentation-only styling; no message or contact logic changed.
+   ============================================================ */
+
+/* Contact list */
+.friends-list {
+    padding: 5px 9px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120,151,131,.22) transparent;
+}
+.friend {
+    min-height: 54px;
+    padding: 8px 11px;
+    margin: 4px 0;
+    gap: 11px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    color: #DCE8DE;
+    background: transparent;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.friend:hover {
+    background: rgba(27,81,56,.17);
+    border-color: rgba(120,151,131,.13);
+    transform: translateX(2px);
+}
+.friend.active, .friend.selected {
+    background: linear-gradient(105deg, rgba(27,81,56,.30), rgba(27,81,56,.10));
+    border-color: rgba(120,151,131,.18);
+    box-shadow: inset 2px 0 0 #47785A;
+}
+.friend-avatar, .msg-avatar {
+    border: 1px solid rgba(174,201,180,.22);
+    box-shadow: 0 5px 14px rgba(0,0,0,.24);
+}
+.friend-name {
+    color: #E1EBE3;
+    font-weight: 600;
+    letter-spacing: .05px;
+}
+.friend-status, .friend-last-seen {
+    color: #829789;
+}
+.add-friend-btn {
+    margin: 7px 10px 10px;
+    min-height: 43px;
+    border: 1px dashed rgba(120,151,131,.28);
+    border-radius: 13px;
+    color: #A9C0AF;
+    background: rgba(27,81,56,.09);
+    transition: background .18s ease, border-color .18s ease;
+}
+.add-friend-btn:hover {
+    background: rgba(27,81,56,.18);
+    border-color: rgba(120,151,131,.45);
+}
+
+/* Conversation canvas */
+.main, .content, #view-chat {
+    min-width: 0;
+}
+#view-chat {
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(27,81,56,.075), transparent 58%),
+        #080D0A;
+}
+.chat-messages {
+    padding: 22px clamp(12px, 3vw, 34px) 18px;
+    gap: 15px;
+    background-image:
+        radial-gradient(circle at 1px 1px, rgba(145,170,152,.045) 1px, transparent 0);
+    background-size: 24px 24px;
+}
+.msg {
+    max-width: min(78%, 760px);
+    align-items: flex-start;
+    gap: 10px;
+    animation: forestMessageIn .22s ease-out both;
+}
+@keyframes forestMessageIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.msg-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    flex: 0 0 34px;
+    font-size: 13px;
+}
+.msg-body {
+    min-width: 0;
+    max-width: 100%;
+}
+.msg-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 1px 0 5px;
+}
+.msg-author {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1px;
+}
+.msg-time {
+    color: #718477;
+    font-size: 10px;
+}
+.msg-text {
+    display: inline-block;
+    max-width: 100%;
+    padding: 10px 13px;
+    border-radius: 4px 15px 15px 15px;
+    background: rgba(20,34,24,.94);
+    border: 1px solid rgba(143,177,150,.12);
+    color: #E8EFE9;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    box-shadow: 0 5px 16px rgba(0,0,0,.10);
+}
+.msg-founder .msg-text {
+    background: linear-gradient(135deg, rgba(27,81,56,.30), rgba(20,34,24,.94));
+    border-color: rgba(120,151,131,.22);
+}
+.msg-badge {
+    border-radius: 999px;
+    letter-spacing: .5px;
+}
+.msg-sticker { filter: drop-shadow(0 5px 12px rgba(0,0,0,.2)); }
+.msg-gif {
+    max-width: min(340px, 65vw);
+    border-radius: 13px;
+    border: 1px solid rgba(143,177,150,.15);
+}
+
+/* Composer */
+.chat-input {
+    padding: 12px clamp(10px, 3vw, 30px) max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(8,13,10,.72), rgba(8,13,10,.97));
+    border-top: 1px solid rgba(143,177,150,.10);
+}
+.chat-input-wrap {
+    min-height: 54px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 6px 7px 6px 13px;
+    gap: 5px;
+    border-radius: 17px;
+    background: rgba(17,29,21,.96);
+    border: 1px solid rgba(143,177,150,.18);
+    box-shadow: 0 9px 28px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.025);
+}
+.chat-input-wrap textarea {
+    color: #E8EFE9;
+    line-height: 1.45;
+}
+.chat-input-wrap .input-btn {
+    width: 39px;
+    height: 39px;
+    flex: 0 0 39px;
+    border-radius: 12px;
+    color: #91AA98;
+    transition: color .16s ease, background .16s ease, transform .16s ease;
+}
+.chat-input-wrap .input-btn:hover {
+    color: #E1EBE3;
+    background: rgba(120,151,131,.13);
+}
+.chat-input-wrap .send-btn {
+    color: #E8F0EA;
+    background: #1B5138;
+    border: 1px solid rgba(143,177,150,.18);
+}
+.chat-input-wrap .send-btn:hover {
+    background: #286344;
+    transform: translateY(-1px);
+}
+.emoji-picker {
+    background: rgba(13,22,16,.98);
+    border: 1px solid rgba(143,177,150,.18);
+    box-shadow: 0 18px 55px rgba(0,0,0,.48);
+    border-radius: 17px;
+}
+.emoji-picker-tab.active {
+    color: #DCE8DE;
+    background: rgba(27,81,56,.26);
+}
+
+/* Header and responsive chat rhythm */
+.topbar {
+    min-height: 64px;
+    padding-left: 18px;
+    padding-right: 18px;
+    border-bottom: 1px solid rgba(143,177,150,.12);
+    box-shadow: 0 8px 26px rgba(0,0,0,.12);
+}
+.topbar-title {
+    color: #E5EEE7;
+    font-weight: 700;
+    letter-spacing: .1px;
+}
+.topbar-sub { color: #829789; }
+.chat-action-btn {
+    background: rgba(27,81,56,.13);
+    border-color: rgba(120,151,131,.20);
+    color: #A9C0AF;
+}
+.chat-action-btn.danger {
+    color: #D88B85;
+    border-color: rgba(216,139,133,.20);
+    background: rgba(110,39,35,.12);
+}
+@media (max-width: 768px) {
+    .friends-list { padding: 5px 8px 12px; }
+    .friend { min-height: 52px; border-radius: 13px; }
+    .chat-messages {
+        padding: 16px 12px 14px;
+        gap: 13px;
+        background-size: 22px 22px;
+    }
+    .msg { max-width: 96%; }
+    .msg-avatar { width: 31px; height: 31px; flex-basis: 31px; border-radius: 11px; }
+    .msg-text { padding: 9px 11px; border-radius: 4px 13px 13px 13px; }
+    .chat-input {
+        padding: 8px 9px max(9px, env(safe-area-inset-bottom));
+    }
+    .chat-input-wrap {
+        min-height: 51px;
+        padding: 5px;
+        border-radius: 16px;
+    }
+    .chat-input-wrap .input-btn {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+    .topbar {
+        min-height: 58px;
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .msg { animation: none; }
+}
