@@ -8,6 +8,10 @@ on:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
 
+concurrency:
+  group: cash-line-native-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
