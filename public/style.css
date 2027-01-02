@@ -3694,3 +3694,154 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .friend, .channel, .tab, .input-btn, .chat-action-btn { transition: none; }
 }
+
+
+/* ============================================================
+   CASH-LINE BRAND SYSTEM — MATTE BLACK / DEEP EMERALD
+   Final visual layer: authentication + app + overlays.
+   No layout logic, data, or interaction handlers changed.
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --bg: #080A09;
+  --bg2: #0D1210;
+  --bg3: #121A15;
+  --border: rgba(139, 165, 146, .16);
+  --text: #E8EEE9;
+  --text2: #91A096;
+  --neon-green: #789783;
+  --neon-cyan: #91A096;
+  --signal-amber: #B89A61;
+  --accent: #1B5138;
+  --accent2: #789783;
+  --green: #789783;
+  --yellow: #B89A61;
+  --gold: #C4A66B;
+  --overlay-bg: rgba(9, 14, 11, .97);
+  --overlay-bg2: rgba(5, 8, 6, .84);
+}
+html, body {
+  background: #080A09 !important;
+  color: #E8EEE9;
+}
+body {
+  background-image: radial-gradient(ellipse at 50% -25%, rgba(27,81,56,.10), transparent 58%) !important;
+}
+.portal-bg {
+  opacity: .14;
+  filter: saturate(.35);
+  background: radial-gradient(circle, rgba(27,81,56,.18), transparent 64%) !important;
+}
+.grid-overlay { opacity: .10 !important; }
+.stars { opacity: .12 !important; }
+.auth-screen {
+  background: radial-gradient(ellipse at 50% 0%, rgba(27,81,56,.12), transparent 60%), #080A09 !important;
+}
+.auth-card {
+  background: linear-gradient(155deg, rgba(18,27,21,.96), rgba(10,15,12,.98)) !important;
+  border: 1px solid rgba(139,165,146,.19) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.025) !important;
+  backdrop-filter: blur(18px);
+}
+.auth-logo { color: #E8EEE9 !important; text-shadow: none !important; }
+.auth-sub, .step-desc, .link-row { color: #91A096 !important; }
+.btn-primary, .btn-small.primary {
+  color: #EDF3EE !important;
+  background: linear-gradient(145deg, #1B5138, #143B29) !important;
+  border: 1px solid rgba(139,165,146,.22) !important;
+  box-shadow: none !important;
+}
+.btn-primary:hover, .btn-small.primary:hover { background: #225D40 !important; }
+.btn-secondary, .btn-ghost {
+  color: #C8D4CB !important;
+  background: rgba(255,255,255,.035) !important;
+  border: 1px solid rgba(139,165,146,.17) !important;
+}
+.input, .modal-input, .modal-select, .modal-textarea,
+.field input, .input-wrap input, .input-wrap {
+  color: #E8EEE9 !important;
+  background: rgba(4,9,6,.58) !important;
+  border-color: rgba(139,165,146,.18) !important;
+}
+.input:focus, .modal-input:focus, .modal-select:focus,
+.modal-textarea:focus, .field input:focus {
+  border-color: rgba(120,151,131,.48) !important;
+  box-shadow: 0 0 0 3px rgba(27,81,56,.13) !important;
+  outline: 0;
+}
+.info-box, .step-number {
+  color: #B8C8BC !important;
+  background: rgba(27,81,56,.13) !important;
+  border-color: rgba(139,165,146,.17) !important;
+}
+.app, .main, .content, .view { background-color: #080A09; }
+.sidebar {
+  background: linear-gradient(180deg, #101812 0%, #0A100C 100%) !important;
+  border-color: rgba(139,165,146,.14) !important;
+  box-shadow: 10px 0 35px rgba(0,0,0,.20) !important;
+}
+.user-chip, .support-panel, .stat-card, .build-card, .feedback-card, .friend-card {
+  background: linear-gradient(145deg, rgba(20,31,24,.82), rgba(12,19,14,.90)) !important;
+  border: 1px solid rgba(139,165,146,.15) !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.17) !important;
+  backdrop-filter: blur(14px);
+}
+.topbar {
+  background: rgba(12,18,14,.94) !important;
+  border-color: rgba(139,165,146,.14) !important;
+  box-shadow: none !important;
+}
+.tabs {
+  background: rgba(3,7,4,.42) !important;
+  border-color: rgba(139,165,146,.14) !important;
+}
+.tabs .tab.active, .channel.active, .friend.active {
+  color: #E8EEE9 !important;
+  background: rgba(27,81,56,.30) !important;
+  border-color: rgba(139,165,146,.22) !important;
+  box-shadow: inset 0 0 0 1px rgba(139,165,146,.08) !important;
+}
+.friend:hover, .channel:hover, .tabs .tab:hover:not(.active) {
+  background: rgba(255,255,255,.035) !important;
+}
+.msg-text, .support-message.assistant {
+  background: rgba(20,29,23,.94) !important;
+  border-color: rgba(139,165,146,.15) !important;
+  box-shadow: none !important;
+}
+.msg-founder .msg-text, .support-message.user {
+  background: rgba(27,81,56,.30) !important;
+  border-color: rgba(139,165,146,.20) !important;
+}
+.chat-input-wrap, .support-composer {
+  background: rgba(15,23,17,.94) !important;
+  border-color: rgba(139,165,146,.19) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.20) !important;
+}
+.chat-input-wrap:focus-within, .support-composer:focus-within {
+  border-color: rgba(120,151,131,.42) !important;
+  box-shadow: 0 0 0 3px rgba(27,81,56,.12) !important;
+}
+.send-btn, .support-send {
+  background: #1B5138 !important;
+  box-shadow: none !important;
+}
+.modal {
+  background: linear-gradient(155deg, rgba(18,27,21,.98), rgba(9,14,11,.99)) !important;
+  border-color: rgba(139,165,146,.20) !important;
+  box-shadow: 0 28px 80px rgba(0,0,0,.55) !important;
+}
+.toast, .conn-banner, .incoming-call, .call-overlay {
+  background: rgba(12,19,14,.97) !important;
+  border-color: rgba(139,165,146,.20) !important;
+}
+a, .link { color: #A7BBAE; }
+a:hover, .link:hover { color: #E1EAE3; }
+@media (max-width: 768px) {
+  .auth-card { border-radius: 18px !important; }
+  .sidebar { background: #0C140F !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-bg { animation: none !important; }
+}
