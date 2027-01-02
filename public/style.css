@@ -4142,3 +4142,28 @@ body{background-image:radial-gradient(ellipse at 12% 8%,rgba(0,214,143,.075),tra
  .mobile-compose-button{right:20px;bottom:20px;width:56px;height:56px;box-shadow:0 8px 26px rgba(0,214,143,.24),0 0 0 6px rgba(0,214,143,.055)}
  .mobile-chat-empty{margin:20px 8px;padding:28px 18px;border:1px dashed rgba(0,214,143,.18);border-radius:18px;background:rgba(13,21,16,.45)}
 }
+
+
+/* Cash-Line conversation layout — incoming and outgoing message bubbles */
+@media(max-width:768px){
+ #view-chat .chat-messages{display:flex;flex-direction:column;gap:10px;padding:14px 12px 18px;background:
+   radial-gradient(ellipse at 10% 5%,rgba(0,214,143,.035),transparent 40%),#070C09}
+ #view-chat .msg{display:flex;align-items:flex-end;gap:7px;width:100%;margin:0;padding:0;background:transparent!important;border:0!important;box-shadow:none!important}
+ #view-chat .msg-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;font-size:11px;border:1px solid rgba(0,214,143,.2)}
+ #view-chat .msg-body{width:fit-content;max-width:min(82%,330px);padding:9px 12px 8px;border:1px solid rgba(255,255,255,.065);border-radius:17px 17px 17px 5px;background:#141C17;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+ #view-chat .msg-header{display:flex;align-items:center;gap:6px;margin-bottom:4px;line-height:1.2}
+ #view-chat .msg-author{font-size:10px;font-weight:700;color:#9CAAA1!important}
+ #view-chat .msg-time{margin-left:auto;font-size:9px;color:#718078}
+ #view-chat .msg-text{font-size:14px;line-height:1.42;color:#F1F5F2;overflow-wrap:anywhere}
+ #view-chat .msg-own{justify-content:flex-end}
+ #view-chat .msg-own .msg-body{border:1px solid rgba(0,214,143,.24);border-radius:17px 17px 5px 17px;background:linear-gradient(145deg,rgba(0,92,60,.46),rgba(0,55,37,.52))}
+ #view-chat .msg-own .msg-author{display:none}
+ #view-chat .msg-own .msg-header{justify-content:flex-end;margin-bottom:3px}
+ #view-chat .msg-own .msg-time{margin-left:0}
+ #view-chat .msg-pending .msg-body{opacity:.78}
+ #view-chat .msg-sticker{font-size:36px}
+ #view-chat .msg-gif{max-width:100%;border-radius:12px}
+ #view-chat .chat-input{background:rgba(8,15,11,.98);border-top:1px solid rgba(0,214,143,.16)}
+ #view-chat .chat-input-wrap{min-height:48px;border-radius:18px;padding:6px 7px 6px 12px}
+ #view-chat .chat-input-wrap textarea{min-height:30px;max-height:120px}
+}
