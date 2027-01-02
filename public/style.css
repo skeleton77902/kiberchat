@@ -4097,3 +4097,13 @@ body{background-image:radial-gradient(ellipse at 12% 8%,rgba(0,214,143,.075),tra
  #view-chat .chat-input{flex:0 0 auto}
 }
 @media(min-width:769px){.mobile-chat-home{display:none!important}}
+
+@media(max-width:768px){
+ body:not(.mobile-in-chat) .topbar{display:none}
+ body.mobile-in-chat .mobile-bottom-nav{display:none}
+ body.mobile-in-chat .mobile-chat-back{display:flex}
+ body.mobile-in-chat .mobile-menu-btn{display:none}
+ body.mobile-in-chat .tabs{display:none}
+ .mobile-chat-back{display:none;width:36px;height:36px;flex:0 0 36px;align-items:center;justify-content:center;border:1px solid rgba(0,214,143,.2);border-radius:12px;background:#0D1711;color:#00D68F;font-size:15px}
+ body.mobile-in-chat .topbar{min-height:58px;flex-wrap:nowrap}
+}
