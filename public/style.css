@@ -3845,3 +3845,42 @@ a:hover, .link:hover { color: #E1EAE3; }
 @media (prefers-reduced-motion: reduce) {
   .portal-bg { animation: none !important; }
 }
+
+
+/* CASH-LINE — Banknote identity system */
+:root {
+  --bg:#080D0A; --bg2:#0D1510; --bg3:#121D16;
+  --border:rgba(120,151,131,.22); --text:#E8EFE9; --text2:#9AAEA0;
+  --neon-green:#789783; --neon-cyan:#9AAEA0; --signal-amber:#B89A61;
+  --accent:#2F6B4A; --accent2:#789783; --green:#2F6B4A;
+  --yellow:#B89A61; --gold:#B89A61; --overlay-bg:rgba(12,19,14,.96);
+  --overlay-bg2:rgba(7,13,9,.88);
+}
+body{background-color:#080D0A;background-image:radial-gradient(ellipse at 50% 0%,rgba(30,75,49,.12),transparent 58%)}
+.portal-bg,.grid-overlay,.stars{display:none!important}
+.auth-card{background:rgba(14,22,17,.94);border:1px solid rgba(120,151,131,.24);border-radius:8px;box-shadow:0 24px 70px rgba(0,0,0,.58);backdrop-filter:blur(18px)}
+.auth-card:before{height:2px;background:#2F6B4A;animation:none}
+.auth-logo{display:flex;align-items:center;justify-content:center;gap:12px;background:none;-webkit-text-fill-color:initial;color:#EDEDEA;letter-spacing:1px}
+.auth-logo span{background:none;color:#EDEDEA;-webkit-text-fill-color:#EDEDEA}
+.cashline-brand-icon{width:54px;height:54px;object-fit:contain;flex:0 0 auto}
+.sb-logo{display:flex;align-items:center;gap:9px;background:none;-webkit-text-fill-color:initial;color:#EDEDEA}
+.sb-logo .cashline-brand-icon{width:38px;height:38px}
+.auth-sub{color:#789783;font-style:normal;letter-spacing:1.5px}
+.step-number{background:#193D2A;color:#E8EFE9;border:1px solid #2F6B4A;box-shadow:none;border-radius:6px}
+.field-label,.sb-section{color:#9BB5A2}
+.input,.otp-input,.secret-key,.backup-codes{background:#090F0B;border:1px solid rgba(120,151,131,.25);border-radius:6px}
+.input:focus,.otp-input:focus{border-color:#2F6B4A;box-shadow:0 0 0 2px rgba(47,107,74,.16)}
+.btn{border-radius:6px}
+.btn-primary{background:#2F6B4A;color:#F1F4F0;box-shadow:none}
+.btn-primary:hover:not(:disabled){background:#397B56;transform:translateY(-1px);box-shadow:0 5px 16px rgba(0,0,0,.25)}
+.btn-secondary{background:rgba(47,107,74,.12);color:#B8CDBD;border:1px solid rgba(47,107,74,.65)}
+.btn-ghost{border:1px solid rgba(120,151,131,.25)}
+.link{color:#9BB5A2}
+.info-box{background:rgba(47,107,74,.10);border:1px solid rgba(47,107,74,.3);border-radius:6px}
+.sidebar{background:rgba(10,17,12,.97);border-right:1px solid rgba(120,151,131,.18)}
+.sb-header,.user-chip{border-bottom:1px solid rgba(120,151,131,.16)}
+.avatar{border-radius:6px;border-color:rgba(120,151,131,.42)}
+.channel,.friend{border-radius:5px}
+.modal,.modal-bg .modal{background:#101812;border:1px solid rgba(120,151,131,.25);border-radius:8px}
+.chat-header,.chat-input-area,.chat-messages{background-color:rgba(8,13,10,.94)}
+@media(max-width:600px){.auth-card{padding:28px 20px}.cashline-brand-icon{width:48px;height:48px}}
