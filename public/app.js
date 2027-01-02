@@ -193,7 +193,7 @@ function renderMessages() {
     if (msgs.length === 0) {
         container.innerHTML = `
             <div style="text-align:center;padding:60px 20px;color:var(--text2);font-style:italic;">
-                Тут пусто, как в голове Джерри...
+                Пока нет сообщений. Начни разговор первым.
             </div>`;
         return;
     }
@@ -615,7 +615,8 @@ function renderLocalMessages(msgs, container, forceScroll) {
         let state = '';
         if (m.pending) state = '<span class="msg-state">⏳ отправка…</span>';
         else if (m.failed) state = `<span class="msg-state msg-state-failed" onclick="retryMessage('${escapeHtml(m.clientId)}')">❌ не отправлено · повторить</span>`;
-        return `<div class="msg ${isFound ? 'msg-founder' : ''} ${isPoopUser ? 'msg-poop' : ''} ${m.pending ? 'msg-pending' : ''}"><div class="msg-avatar avatar-wrap" style="background:${escapeHtml(color)}">${escapeHtml((author[0] || '?').toUpperCase())}${badge}</div><div class="msg-body"><div class="msg-header"><span class="msg-author" style="color:${escapeHtml(color)}">${escapeHtml(author)}</span>${msgBadge}<span class="msg-time">${time}</span>${state}</div>${content}</div></div>`;
+        const own = !!currentUser && author === currentUser.username;
+        return `<div class="msg ${own ? 'msg-own' : 'msg-incoming'} ${isFound ? 'msg-founder' : ''} ${isPoopUser ? 'msg-poop' : ''} ${m.pending ? 'msg-pending' : ''}">${own ? '' : '<div class="msg-avatar avatar-wrap" style="background:' + escapeHtml(color) + '">' + escapeHtml((author[0] || '?').toUpperCase()) + badge + '</div>'}<div class="msg-body"><div class="msg-header"><span class="msg-author" style="color:${escapeHtml(color)}">${escapeHtml(author)}</span>${msgBadge}<span class="msg-time">${time}</span>${state}</div>${content}</div></div>`;
     }).join('');
     if (forceScroll || nearBottom) container.scrollTop = container.scrollHeight;
 }
