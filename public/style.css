@@ -4054,3 +4054,46 @@ body{background-image:radial-gradient(ellipse at 12% 8%,rgba(0,214,143,.075),tra
  .chat-input-wrap textarea{font-size:14px}.support-panel{margin:10px;padding:14px}
 }
 @media(min-width:769px){.mobile-bottom-nav{display:none!important}}
+
+
+/* Cash-Line mobile conversation list */
+.mobile-chat-home{display:none}
+@media(max-width:768px){
+ #view-chat{position:relative;display:flex;flex-direction:column;overflow:hidden}
+ #view-chat .mobile-chat-home{display:flex;position:absolute;inset:0;z-index:5;flex-direction:column;background:#070C09;overflow:hidden}
+ body.mobile-in-chat #view-chat .mobile-chat-home{display:none}
+ body.mobile-in-chat #view-chat .chat-messages,body.mobile-in-chat #view-chat .chat-input{display:flex}
+ body:not(.mobile-in-chat) #view-chat .chat-messages,body:not(.mobile-in-chat) #view-chat .chat-input{display:none}
+ .mobile-brand-head{display:flex;align-items:center;justify-content:space-between;padding:15px 17px 12px}
+ .mobile-brand-lockup{display:flex;align-items:center;gap:11px}
+ .mobile-brand-lockup img{width:45px;height:45px;object-fit:contain}
+ .mobile-brand-lockup strong{display:block;color:#F5F8F6;font-size:19px;letter-spacing:.2px}
+ .mobile-brand-lockup small{display:block;color:#84938A;font-size:11px;margin-top:1px}
+ .mobile-crown-button,.mobile-filter-button{width:42px;height:42px;border-radius:14px;border:1px solid rgba(0,214,143,.2);background:#0D1711;color:#D9B65D;font-size:16px}
+ .mobile-search-row{display:flex;gap:9px;padding:4px 16px 13px}
+ .mobile-search{height:45px;display:flex;align-items:center;gap:10px;flex:1;padding:0 13px;border:1px solid rgba(0,214,143,.18);border-radius:14px;background:#0D1510;color:#7D8B82}
+ .mobile-search input{width:100%;border:0;outline:0;background:transparent;color:#F5F8F6;font:14px Inter,sans-serif}
+ .mobile-search input::placeholder{color:#7D8B82}
+ .mobile-filter-button{color:#00D68F}
+ .mobile-chat-filters{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+ .mobile-chat-filters::-webkit-scrollbar{display:none}
+ .mobile-chat-filters button{flex:0 0 auto;padding:8px 14px;border:1px solid rgba(0,214,143,.13);border-radius:999px;background:#0C1510;color:#8F9B94;font:600 12px Inter,sans-serif}
+ .mobile-chat-filters button.active{background:rgba(0,214,143,.13);border-color:rgba(0,214,143,.45);color:#00D68F}
+ .mobile-chat-list{flex:1;overflow-y:auto;padding:0 9px 18px}
+ .mobile-chat-item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 9px;border:0;border-bottom:1px solid rgba(255,255,255,.045);background:transparent;text-align:left;color:inherit}
+ .mobile-chat-avatar{width:51px;height:51px;flex:0 0 51px;border-radius:50%;display:grid;place-items:center;position:relative;background:#14251B;border:1px solid rgba(0,214,143,.25);color:#00D68F;font-size:18px;font-weight:700;overflow:visible}
+ .mobile-online-dot{position:absolute;width:12px;height:12px;right:0;bottom:1px;border-radius:50%;background:#00D68F;border:2px solid #070C09}
+ .mobile-chat-copy{min-width:0;flex:1}
+ .mobile-chat-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .mobile-chat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#F2F6F3;font-size:14px;font-weight:650}
+ .mobile-chat-time{flex:0 0 auto;color:#77857C;font-size:10px}
+ .mobile-chat-preview{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#89968F;font-size:12px}
+ .mobile-chat-meta{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+ .mobile-unread{min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border-radius:99px;background:#00D68F;color:#04130C;font-size:10px;font-weight:800}
+ .mobile-chat-empty{padding:36px 16px;text-align:center;color:#87958C;font-size:13px}
+ .mobile-compose-button{position:absolute;right:19px;bottom:18px;width:55px;height:55px;border:0;border-radius:50%;background:#00D68F;color:#03130C;font-size:19px;box-shadow:0 8px 28px rgba(0,214,143,.22)}
+ body.mobile-in-chat .mobile-compose-button{display:none}
+ #view-chat .chat-messages{flex:1;min-height:0;overflow-y:auto}
+ #view-chat .chat-input{flex:0 0 auto}
+}
+@media(min-width:769px){.mobile-chat-home{display:none!important}}
