@@ -1,6 +1,7 @@
 package com.cashline.android
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -10,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
@@ -24,13 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 private val Ink = Color(0xFF07100D)
 private val Panel = Color(0xFF101B16)
@@ -43,7 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val api = CashLineApi(applicationContext)
-        setContent { CashLineApp(api) }
+        setContent { CashLineApp(api, applicationContext) }
     }
 }
 
@@ -52,7 +50,7 @@ private data class Contact(val id: Int, val username: String, val status: String
 private data class ChatMessage(val id: Int, val senderId: Int, val text: String, val time: String)
 
 @Composable
-private fun CashLineApp(api: CashLineApi) {
+private fun CashLineApp(api: CashLineApi, appContext: Context) {
     val scope = rememberCoroutineScope()
     var me by remember { mutableStateOf<User?>(null) }
     var contacts by remember { mutableStateOf(emptyList<Contact>()) }
@@ -78,6 +76,29 @@ private fun CashLineApp(api: CashLineApi) {
         loading = false
     }
 
+    DisposableEffect(me?.id) {
+        if (me == null) {
+            onDispose { }
+        } else {
+            val live = CashLineSocket(
+                appContext,
+                onMessage = {
+                    scope.launch {
+                        try {
+                            refreshContacts()
+                            selected?.let { messages = api.messages(it.id) }
+                        } catch (_: Exception) { }
+                    }
+                },
+                onStatus = {
+                    scope.launch { try { refreshContacts() } catch (_: Exception) { } }
+                }
+            )
+            live.connect()
+            onDispose { live.close() }
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Emerald, onPrimary = Ink, background = Ink, surface = Panel,
         onBackground = Color.White, onSurface = Color.White, secondary = Gold
@@ -94,7 +115,7 @@ private fun CashLineApp(api: CashLineApi) {
                         if (text.isNotEmpty()) scope.launch {
                             try {
                                 val sent = api.sendMessage(selected!!.id, text)
-                                messages = messages + sent
+                                messages = (messages.filterNot { it.id == sent.id } + sent).sortedBy { it.id }
                                 draft = ""
                             } catch (e: Exception) { error = e.message ?: "Не удалось отправить сообщение" }
                         }
