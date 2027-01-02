@@ -342,6 +342,9 @@
                 <button class="tab" onclick="switchView('feedback', this)">
                     <i class="fas fa-bug"></i> Фидбек
                 </button>
+                <button class="tab" onclick="switchView('support', this)">
+                    <i class="fas fa-headset"></i> AI Support
+                </button>
             </div>
         </div>
 
@@ -409,6 +412,30 @@
 
                     <div class="build-list" id="buildsList"></div>
                 </div>
+            </div>
+
+            <!-- AI Support -->
+            <div class="view" id="view-support">
+                <section class="support-panel">
+                    <div class="support-heading">
+                        <div class="support-mark"><i class="fas fa-headset"></i></div>
+                        <div>
+                            <div class="support-title">AI Support</div>
+                            <div class="support-subtitle">Виртуальный помощник Cash-Line</div>
+                        </div>
+                    </div>
+                    <div class="support-welcome">
+                        Привет! Я помогу разобраться с Cash-Line. Спроси о входе, настройках, сообщениях или если что-то работает не так.
+                    </div>
+                    <div class="support-messages" id="supportMessages" aria-live="polite">
+                        <div class="support-hint">Подсказка: опиши, что произошло и что ты уже пробовал. Не отправляй пароли и коды безопасности.</div>
+                    </div>
+                    <div class="support-composer">
+                        <textarea id="supportInput" rows="2" maxlength="2500" placeholder="Напиши вопрос службе поддержки..." onkeydown="handleSupportKey(event)"></textarea>
+                        <button class="support-send" id="supportSend" onclick="sendSupportMessage()" aria-label="Отправить вопрос"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                    <div class="support-footnote">Ответы создаёт нейросеть. Не отправляй пароли, коды 2FA или личные данные.</div>
+                </section>
             </div>
 
             <!-- Feedback -->
@@ -593,6 +620,7 @@
 <script src="/app.js"></script>
 <script src="/friends.js"></script>
 <script src="/profile.js"></script>
+<script src="/support.js"></script>
 <script src="/playtest.js"></script>
 <script src="/calls.js"></script>
 
