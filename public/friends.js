@@ -46,6 +46,7 @@ function renderFriends() {
             <div style="padding: 8px 12px; font-size: 12px; color: var(--text2);">
                 Нет друзей в этой вселенной
             </div>`;
+        if (typeof renderMobileChatList === 'function') renderMobileChatList();
         return;
     }
 
@@ -67,6 +68,7 @@ function renderFriends() {
             </div>
         `;
     }).join('');
+    if (typeof renderMobileChatList === 'function') renderMobileChatList();
 }
 
 // ============================================
