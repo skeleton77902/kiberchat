@@ -4107,3 +4107,10 @@ body{background-image:radial-gradient(ellipse at 12% 8%,rgba(0,214,143,.075),tra
  .mobile-chat-back{display:none;width:36px;height:36px;flex:0 0 36px;align-items:center;justify-content:center;border:1px solid rgba(0,214,143,.2);border-radius:12px;background:#0D1711;color:#00D68F;font-size:15px}
  body.mobile-in-chat .topbar{min-height:58px;flex-wrap:nowrap}
 }
+
+@media(max-width:768px){
+ .main{display:flex;flex-direction:column;min-height:0}
+ .content{flex:1 1 auto;min-height:0;height:auto!important;overflow:hidden}
+ body:not(.mobile-in-chat) .content{height:auto}
+ body.mobile-in-chat .content{height:auto}
+}
