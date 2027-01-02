@@ -15,7 +15,7 @@
 <meta name="description" content="Приватный мессенджер с собственной визуальной системой">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="/style.css?v=cashline-banknote-v2">
+<link rel="stylesheet" href="/style.css?v=cashline-emerald-mobile-v1">
 <script src="/ice-config.js"></script>
 </head>
 <body>
@@ -456,6 +456,14 @@
             </div>
         </div>
     </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Основная навигация">
+        <button class="active" type="button" onclick="mobileNavChats(this)"><i class="fas fa-comments"></i><span>Чаты</span></button>
+        <button type="button" onclick="mobileNavCalls()"><i class="fas fa-phone"></i><span>Звонки</span></button>
+        <button class="nav-crown" type="button" aria-label="Профиль Cash-Line" onclick="openMyProfile()"><i class="fas fa-crown"></i></button>
+        <button type="button" onclick="mobileNavContacts()"><i class="fas fa-address-book"></i><span>Контакты</span></button>
+        <button type="button" onclick="mobileNavSettings()"><i class="fas fa-gear"></i><span>Настройки</span></button>
+    </nav>
 </div>
 
 <!-- Modals -->
