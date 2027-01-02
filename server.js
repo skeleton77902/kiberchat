@@ -293,10 +293,10 @@ app.get('/api/me', auth, (req, res) => res.json({ userId: req.user.id, username:
 
 /* ---------------------------------------------------------------- AI Support
    История диалога передаётся только на время запроса и не сохраняется в базе.
-   OPENAI_API_KEY задаётся в переменных окружения сервера.
+   GROQ_API_KEY задаётся в переменных окружения сервера.
 */
 app.post('/api/support/chat', auth, async (req, res) => {
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'AI Support пока не настроен. Попробуй позже.' });
+  if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: 'AI Support пока не настроен. Добавь GROQ_API_KEY в переменные сервера.' });
   if (!rateLimit(`ai-support:${req.user.id}`, 8, 5 * 60 * 1000)) {
     return res.status(429).json({ error: 'Слишком много сообщений. Подожди несколько минут.' });
   }
@@ -315,26 +315,30 @@ app.post('/api/support/chat', auth, async (req, res) => {
     const timeout = setTimeout(() => controller.abort(), 30000);
     let apiResponse;
     try {
-      apiResponse = await fetch('https://api.openai.com/v1/responses', {
+      apiResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
-          store: false,
-          instructions: [
-            'Ты — виртуальный помощник службы поддержки Cash-Line, приватного мессенджера.',
-            'Отвечай на русском языке, дружелюбно, спокойно и простыми пошаговыми инструкциями.',
-            'Помогай с регистрацией, входом, профилем, контактами, сообщениями, звонками, настройками и устранением типичных проблем.',
-            'Не выдумывай функции или точные действия, которых не знаешь. Если не уверен, честно скажи об этом.',
-            'Ты не являешься человеком и не имеешь доступа к аккаунтам, паролям, перепискам, серверу или оплатам.',
-            'Никогда не проси пароль, код 2FA, резервный код, токен или API-ключ. Не проси отправлять личную переписку.',
-            'Если вопрос требует доступа к аккаунту или вмешательства разработчика, объясни, что нужен человек из команды поддержки.',
-            'Не утверждай, что сам изменил настройки или исправил проблему.'
-          ].join(' '),
-          input: messages.map(item => ({ role: item.role, content: item.content }))
+          model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+          messages: [
+            {
+              role: 'system',
+              content: [
+                'Ты — виртуальный помощник службы поддержки Cash-Line, приватного мессенджера.',
+                'Отвечай на русском языке, дружелюбно, спокойно и простыми пошаговыми инструкциями.',
+                'Помогай с регистрацией, входом, профилем, контактами, сообщениями, звонками, настройками и устранением типичных проблем.',
+                'Не выдумывай функции или точные действия, которых не знаешь. Если не уверен, честно скажи об этом.',
+                'Ты не являешься человеком и не имеешь доступа к аккаунтам, паролям, перепискам, серверу или оплатам.',
+                'Никогда не проси пароль, код 2FA, резервный код, токен или API-ключ. Не проси отправлять личную переписку.',
+                'Если вопрос требует доступа к аккаунту или вмешательства разработчика, объясни, что нужен человек из команды поддержки.',
+                'Не утверждай, что сам изменил настройки или исправил проблему.'
+              ].join(' ')
+            },
+            ...messages
+          ]
         }),
         signal: controller.signal
       });
@@ -344,15 +348,10 @@ app.post('/api/support/chat', auth, async (req, res) => {
 
     const data = await apiResponse.json().catch(() => ({}));
     if (!apiResponse.ok) {
-      console.error('AI Support API error:', apiResponse.status, data.error?.type || 'unknown');
+      console.error('AI Support API error:', apiResponse.status, data.error?.code || data.error?.type || 'unknown');
       return res.status(502).json({ error: 'Нейросеть временно недоступна. Попробуй ещё раз позже.' });
     }
-    const answer = (data.output || [])
-      .filter(item => item.type === 'message')
-      .flatMap(item => item.content || [])
-      .filter(item => item.type === 'output_text')
-      .map(item => item.text || '')
-      .join('\n').trim();
+    const answer = data.choices?.[0]?.message?.content?.trim() || '';
     if (!answer) return res.status(502).json({ error: 'Не удалось получить ответ. Попробуй ещё раз.' });
     res.json({ answer });
   } catch (err) {
