@@ -68,6 +68,7 @@ function initUI() {
 
     renderChannels();
     selectChannel('general');
+    document.body.classList.remove('mobile-in-chat');
     renderFriends();
     renderMobileChatList();
     refreshStats();
@@ -137,6 +138,8 @@ function addChannel() {
 
 function selectChannel(name) {
     closeMobileSidebarOnNavigation();
+    const savedChannels = DB.get('channels', ['general']);
+    if (!savedChannels.includes(name)) { savedChannels.push(name); DB.set('channels', savedChannels); }
     currentChannel = name;
     renderChannels();
     renderMessages();
