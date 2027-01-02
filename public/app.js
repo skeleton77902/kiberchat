@@ -820,7 +820,10 @@ function mobileNavCalls() {
 function mobileNavContacts() {
     document.querySelectorAll('.mobile-bottom-nav button').forEach(b=>b.classList.remove('active'));
     const buttons=document.querySelectorAll('.mobile-bottom-nav button'); if(buttons[3]) buttons[3].classList.add('active');
-    openAddFriend();
+    document.body.classList.remove('mobile-in-chat','mobile-profile-open');
+    const chatTab=document.querySelector('.tabs .tab');
+    if(chatTab) switchView('chat',chatTab);
+    toggleMobileSidebar();
 }
 function mobileNavSettings() {
     document.body.classList.remove('mobile-in-chat');
