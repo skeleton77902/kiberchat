@@ -114,11 +114,16 @@ private class SessionCookieJar(private val prefs: android.content.SharedPreferen
 
     @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         val session = cookies.firstOrNull { it.name == "dedsec_session" } ?: return
+        if (session.hasExpired() || session.value.isBlank()) {
+            this.cookies = emptyList()
+            prefs.edit().remove("cookie").apply()
+            return
+        }
         this.cookies = listOf(session)
         prefs.edit().putString("cookie", JSONObject()
             .put("name", session.name).put("value", session.value)
             .put("domain", session.domain).put("expires", session.expiresAt).toString()).apply()
     }
 
-    @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.filter { it.matches(url) }
+    @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> = cookies.filter { !it.hasExpired() && it.matches(url) }
 }
